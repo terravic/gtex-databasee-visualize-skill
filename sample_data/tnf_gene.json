@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "geneSymbol": "TNF",
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbolUpper": "TNF",
+      "description": "tumor necrosis factor",
+      "geneType": "protein_coding",
+      "chromosome": "chr6",
+      "start": 31575565,
+      "end": 31578336,
+      "strand": "+",
+      "entrezGeneId": 7124
+    }
+  ]
+}

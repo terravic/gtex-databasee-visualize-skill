@@ -1,0 +1,692 @@
+{
+  "gene_symbol": "TNF",
+  "gencode_id": "ENSG00000232810.2",
+  "metrics": {
+    "tau_index": 0.9094,
+    "specificity_category": "Highly Tissue-Specific",
+    "dynamic_ratio": 17.02,
+    "max_tpm": 48.5,
+    "top_tissue": "Whole Blood",
+    "active_tissue_count": 54,
+    "total_tissues": 54
+  },
+  "expression": [
+    {
+      "tissue_id": "Whole_Blood",
+      "tissue_name": "Whole Blood",
+      "organ_system": "Hemic / Immune",
+      "color": "#C2185B",
+      "uberon_id": "UBERON:0000178",
+      "median_tpm": 48.5,
+      "log2_tpm": 5.6294,
+      "rank": 1
+    },
+    {
+      "tissue_id": "Spleen",
+      "tissue_name": "Spleen",
+      "organ_system": "Hemic / Immune",
+      "color": "#778855",
+      "uberon_id": "UBERON:0002106",
+      "median_tpm": 42.1,
+      "log2_tpm": 5.4296,
+      "rank": 2
+    },
+    {
+      "tissue_id": "Lung",
+      "tissue_name": "Lung",
+      "organ_system": "Respiratory",
+      "color": "#00CCBB",
+      "uberon_id": "UBERON:0002048",
+      "median_tpm": 18.4,
+      "log2_tpm": 4.278,
+      "rank": 3
+    },
+    {
+      "tissue_id": "Cells_EBV-transformed_lymphocytes",
+      "tissue_name": "Cells - EBV-transformed lymphocytes",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#99CC66",
+      "uberon_id": "EFO:0005292",
+      "median_tpm": 14.5,
+      "log2_tpm": 3.9542,
+      "rank": 4
+    },
+    {
+      "tissue_id": "Small_Intestine_Terminal_Ileum",
+      "tissue_name": "Small Intestine - Terminal Ileum",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#555522",
+      "uberon_id": "UBERON:0002116",
+      "median_tpm": 12.3,
+      "log2_tpm": 3.7334,
+      "rank": 5
+    },
+    {
+      "tissue_id": "Colon_Transverse",
+      "tissue_name": "Colon - Transverse",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#CC9955",
+      "uberon_id": "UBERON:0001157",
+      "median_tpm": 10.8,
+      "log2_tpm": 3.5607,
+      "rank": 6
+    },
+    {
+      "tissue_id": "Colon_Sigmoid",
+      "tissue_name": "Colon - Sigmoid",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#EEBB77",
+      "uberon_id": "UBERON:0001159",
+      "median_tpm": 9.7,
+      "log2_tpm": 3.4195,
+      "rank": 7
+    },
+    {
+      "tissue_id": "Stomach",
+      "tissue_name": "Stomach",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#FFDD99",
+      "uberon_id": "UBERON:0000945",
+      "median_tpm": 8.2,
+      "log2_tpm": 3.2016,
+      "rank": 8
+    },
+    {
+      "tissue_id": "Esophagus_Mucosa",
+      "tissue_name": "Esophagus - Mucosa",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#552200",
+      "uberon_id": "UBERON:0002469",
+      "median_tpm": 7.4,
+      "log2_tpm": 3.0704,
+      "rank": 9
+    },
+    {
+      "tissue_id": "Skin_Sun_Exposed_Lower_leg",
+      "tissue_name": "Skin - Sun Exposed (Lower leg)",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#7777FF",
+      "uberon_id": "UBERON:0004264",
+      "median_tpm": 6.8,
+      "log2_tpm": 2.9635,
+      "rank": 10
+    },
+    {
+      "tissue_id": "Esophagus_Gastroesophageal_Junction",
+      "tissue_name": "Esophagus - Gastroesophageal Junction",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#8B5A2B",
+      "uberon_id": "UBERON:0007650",
+      "median_tpm": 6.1,
+      "log2_tpm": 2.8278,
+      "rank": 11
+    },
+    {
+      "tissue_id": "Skin_Not_Sun_Exposed_Suprapubic",
+      "tissue_name": "Skin - Not Sun Exposed (Suprapubic)",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#0000FF",
+      "uberon_id": "UBERON:0004264",
+      "median_tpm": 5.9,
+      "log2_tpm": 2.7866,
+      "rank": 12
+    },
+    {
+      "tissue_id": "Adipose_Visceral_Omentum",
+      "tissue_name": "Adipose - Visceral (Omentum)",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#FFA500",
+      "uberon_id": "UBERON:0003688",
+      "median_tpm": 5.3,
+      "log2_tpm": 2.6554,
+      "rank": 13
+    },
+    {
+      "tissue_id": "Esophagus_Muscularis",
+      "tissue_name": "Esophagus - Muscularis",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#BB7744",
+      "uberon_id": "UBERON:0004648",
+      "median_tpm": 5.2,
+      "log2_tpm": 2.6323,
+      "rank": 14
+    },
+    {
+      "tissue_id": "Minor_Salivary_Gland",
+      "tissue_name": "Minor Salivary Gland",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#99BB88",
+      "uberon_id": "UBERON:0001832",
+      "median_tpm": 5.1,
+      "log2_tpm": 2.6088,
+      "rank": 15
+    },
+    {
+      "tissue_id": "Adipose_Subcutaneous",
+      "tissue_name": "Adipose - Subcutaneous",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#FF8C00",
+      "uberon_id": "UBERON:0002190",
+      "median_tpm": 4.6,
+      "log2_tpm": 2.4854,
+      "rank": 16
+    },
+    {
+      "tissue_id": "Liver",
+      "tissue_name": "Liver",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#AABB66",
+      "uberon_id": "UBERON:0002107",
+      "median_tpm": 4.1,
+      "log2_tpm": 2.3505,
+      "rank": 17
+    },
+    {
+      "tissue_id": "Cells_Cultured_fibroblasts",
+      "tissue_name": "Cells - Cultured fibroblasts",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#AAEE77",
+      "uberon_id": "EFO:0002009",
+      "median_tpm": 3.9,
+      "log2_tpm": 2.2928,
+      "rank": 18
+    },
+    {
+      "tissue_id": "Thyroid",
+      "tissue_name": "Thyroid",
+      "organ_system": "Endocrine",
+      "color": "#006600",
+      "uberon_id": "UBERON:0002046",
+      "median_tpm": 3.8,
+      "log2_tpm": 2.263,
+      "rank": 19
+    },
+    {
+      "tissue_id": "Kidney_Cortex",
+      "tissue_name": "Kidney - Cortex",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#226666",
+      "uberon_id": "UBERON:0001225",
+      "median_tpm": 3.7,
+      "log2_tpm": 2.2327,
+      "rank": 20
+    },
+    {
+      "tissue_id": "Cervix_Ectocervix",
+      "tissue_name": "Cervix - Ectocervix",
+      "organ_system": "Reproductive",
+      "color": "#00AAAA",
+      "uberon_id": "UBERON:0012249",
+      "median_tpm": 3.5,
+      "log2_tpm": 2.1699,
+      "rank": 21
+    },
+    {
+      "tissue_id": "Breast_Mammary_Tissue",
+      "tissue_name": "Breast - Mammary Tissue",
+      "organ_system": "Reproductive",
+      "color": "#33CCCC",
+      "uberon_id": "UBERON:0000310",
+      "median_tpm": 3.4,
+      "log2_tpm": 2.1375,
+      "rank": 22
+    },
+    {
+      "tissue_id": "Cervix_Endocervix",
+      "tissue_name": "Cervix - Endocervix",
+      "organ_system": "Reproductive",
+      "color": "#008888",
+      "uberon_id": "UBERON:0000002",
+      "median_tpm": 3.2,
+      "log2_tpm": 2.0704,
+      "rank": 23
+    },
+    {
+      "tissue_id": "Kidney_Medulla",
+      "tissue_name": "Kidney - Medulla",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#114444",
+      "uberon_id": "UBERON:0000362",
+      "median_tpm": 3.2,
+      "log2_tpm": 2.0704,
+      "rank": 24
+    },
+    {
+      "tissue_id": "Vagina",
+      "tissue_name": "Vagina",
+      "organ_system": "Reproductive",
+      "color": "#FF55AA",
+      "uberon_id": "UBERON:0000996",
+      "median_tpm": 3.1,
+      "log2_tpm": 2.0356,
+      "rank": 25
+    },
+    {
+      "tissue_id": "Adrenal_Gland",
+      "tissue_name": "Adrenal Gland",
+      "organ_system": "Endocrine",
+      "color": "#33AA00",
+      "uberon_id": "UBERON:0002369",
+      "median_tpm": 2.9,
+      "log2_tpm": 1.9635,
+      "rank": 26
+    },
+    {
+      "tissue_id": "Bladder",
+      "tissue_name": "Bladder",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#AA8800",
+      "uberon_id": "UBERON:0001255",
+      "median_tpm": 2.9,
+      "log2_tpm": 1.9635,
+      "rank": 27
+    },
+    {
+      "tissue_id": "Ovary",
+      "tissue_name": "Ovary",
+      "organ_system": "Reproductive",
+      "color": "#FFAACC",
+      "uberon_id": "UBERON:0000992",
+      "median_tpm": 2.8,
+      "log2_tpm": 1.926,
+      "rank": 28
+    },
+    {
+      "tissue_id": "Uterus",
+      "tissue_name": "Uterus",
+      "organ_system": "Reproductive",
+      "color": "#FF66FF",
+      "uberon_id": "UBERON:0000995",
+      "median_tpm": 2.7,
+      "log2_tpm": 1.8875,
+      "rank": 29
+    },
+    {
+      "tissue_id": "Fallopian_Tube",
+      "tissue_name": "Fallopian Tube",
+      "organ_system": "Reproductive",
+      "color": "#00CCCC",
+      "uberon_id": "UBERON:0001303",
+      "median_tpm": 2.6,
+      "log2_tpm": 1.848,
+      "rank": 30
+    },
+    {
+      "tissue_id": "Artery_Aorta",
+      "tissue_name": "Artery - Aorta",
+      "organ_system": "Cardiovascular",
+      "color": "#FF5555",
+      "uberon_id": "UBERON:0000947",
+      "median_tpm": 2.5,
+      "log2_tpm": 1.8074,
+      "rank": 31
+    },
+    {
+      "tissue_id": "Prostate",
+      "tissue_name": "Prostate",
+      "organ_system": "Reproductive",
+      "color": "#DDDDDD",
+      "uberon_id": "UBERON:0002367",
+      "median_tpm": 2.4,
+      "log2_tpm": 1.7655,
+      "rank": 32
+    },
+    {
+      "tissue_id": "Artery_Coronary",
+      "tissue_name": "Artery - Coronary",
+      "organ_system": "Cardiovascular",
+      "color": "#EE4444",
+      "uberon_id": "UBERON:0001621",
+      "median_tpm": 2.3,
+      "log2_tpm": 1.7225,
+      "rank": 33
+    },
+    {
+      "tissue_id": "Artery_Tibial",
+      "tissue_name": "Artery - Tibial",
+      "organ_system": "Cardiovascular",
+      "color": "#DD2222",
+      "uberon_id": "UBERON:0007610",
+      "median_tpm": 2.1,
+      "log2_tpm": 1.6323,
+      "rank": 34
+    },
+    {
+      "tissue_id": "Pituitary",
+      "tissue_name": "Pituitary",
+      "organ_system": "Endocrine",
+      "color": "#AAFF99",
+      "uberon_id": "UBERON:0000007",
+      "median_tpm": 2.1,
+      "log2_tpm": 1.6323,
+      "rank": 35
+    },
+    {
+      "tissue_id": "Heart_Atrial_Appendage",
+      "tissue_name": "Heart - Atrial Appendage",
+      "organ_system": "Cardiovascular",
+      "color": "#990000",
+      "uberon_id": "UBERON:0006618",
+      "median_tpm": 1.9,
+      "log2_tpm": 1.5361,
+      "rank": 36
+    },
+    {
+      "tissue_id": "Heart_Left_Ventricle",
+      "tissue_name": "Heart - Left Ventricle",
+      "organ_system": "Cardiovascular",
+      "color": "#D32F2F",
+      "uberon_id": "UBERON:0002084",
+      "median_tpm": 1.8,
+      "log2_tpm": 1.4854,
+      "rank": 37
+    },
+    {
+      "tissue_id": "Nerve_Tibial",
+      "tissue_name": "Nerve - Tibial",
+      "organ_system": "Adipose / Integumentary",
+      "color": "#FFDD33",
+      "uberon_id": "UBERON:0001323",
+      "median_tpm": 1.7,
+      "log2_tpm": 1.433,
+      "rank": 38
+    },
+    {
+      "tissue_id": "Testis",
+      "tissue_name": "Testis",
+      "organ_system": "Reproductive",
+      "color": "#AAAAAA",
+      "uberon_id": "UBERON:0000473",
+      "median_tpm": 1.5,
+      "log2_tpm": 1.3219,
+      "rank": 39
+    },
+    {
+      "tissue_id": "Pancreas",
+      "tissue_name": "Pancreas",
+      "organ_system": "Digestive / Gastrointestinal",
+      "color": "#995522",
+      "uberon_id": "UBERON:0001264",
+      "median_tpm": 1.2,
+      "log2_tpm": 1.1375,
+      "rank": 40
+    },
+    {
+      "tissue_id": "Muscle_Skeletal",
+      "tissue_name": "Muscle - Skeletal",
+      "organ_system": "Musculoskeletal",
+      "color": "#AAEEFF",
+      "uberon_id": "UBERON:0001134",
+      "median_tpm": 0.8,
+      "log2_tpm": 0.848,
+      "rank": 41
+    },
+    {
+      "tissue_id": "Brain_Spinal_cord_cervical_c-1",
+      "tissue_name": "Brain - Spinal cord (cervical c-1)",
+      "organ_system": "Central Nervous System",
+      "color": "#D1C4E9",
+      "uberon_id": "UBERON:0002726",
+      "median_tpm": 0.48,
+      "log2_tpm": 0.5656,
+      "rank": 42
+    },
+    {
+      "tissue_id": "Brain_Cortex",
+      "tissue_name": "Brain - Cortex",
+      "organ_system": "Central Nervous System",
+      "color": "#7B1FA2",
+      "uberon_id": "UBERON:0001851",
+      "median_tpm": 0.45,
+      "log2_tpm": 0.5361,
+      "rank": 43
+    },
+    {
+      "tissue_id": "Brain_Frontal_Cortex_BA9",
+      "tissue_name": "Brain - Frontal Cortex (BA9)",
+      "organ_system": "Central Nervous System",
+      "color": "#9C27B0",
+      "uberon_id": "UBERON:0009834",
+      "median_tpm": 0.42,
+      "log2_tpm": 0.5059,
+      "rank": 44
+    },
+    {
+      "tissue_id": "Brain_Hypothalamus",
+      "tissue_name": "Brain - Hypothalamus",
+      "organ_system": "Central Nervous System",
+      "color": "#BA68C8",
+      "uberon_id": "UBERON:0001898",
+      "median_tpm": 0.41,
+      "log2_tpm": 0.4957,
+      "rank": 45
+    },
+    {
+      "tissue_id": "Brain_Anterior_cingulate_cortex_BA24",
+      "tissue_name": "Brain - Anterior cingulate cortex (BA24)",
+      "organ_system": "Central Nervous System",
+      "color": "#EEEE22",
+      "uberon_id": "UBERON:0009835",
+      "median_tpm": 0.38,
+      "log2_tpm": 0.4647,
+      "rank": 46
+    },
+    {
+      "tissue_id": "Brain_Hippocampus",
+      "tissue_name": "Brain - Hippocampus",
+      "organ_system": "Central Nervous System",
+      "color": "#AB47BC",
+      "uberon_id": "UBERON:0002310",
+      "median_tpm": 0.35,
+      "log2_tpm": 0.433,
+      "rank": 47
+    },
+    {
+      "tissue_id": "Brain_Amygdala",
+      "tissue_name": "Brain - Amygdala",
+      "organ_system": "Central Nervous System",
+      "color": "#EEEE00",
+      "uberon_id": "UBERON:0001876",
+      "median_tpm": 0.33,
+      "log2_tpm": 0.4114,
+      "rank": 48
+    },
+    {
+      "tissue_id": "Brain_Substantia_nigra",
+      "tissue_name": "Brain - Substantia nigra",
+      "organ_system": "Central Nervous System",
+      "color": "#B39DDB",
+      "uberon_id": "UBERON:0002038",
+      "median_tpm": 0.32,
+      "log2_tpm": 0.4005,
+      "rank": 49
+    },
+    {
+      "tissue_id": "Brain_Nucleus_accumbens_basal_ganglia",
+      "tissue_name": "Brain - Nucleus accumbens (basal ganglia)",
+      "organ_system": "Central Nervous System",
+      "color": "#CE93D8",
+      "uberon_id": "UBERON:0001882",
+      "median_tpm": 0.31,
+      "log2_tpm": 0.3896,
+      "rank": 50
+    },
+    {
+      "tissue_id": "Brain_Caudate_basal_ganglia",
+      "tissue_name": "Brain - Caudate (basal ganglia)",
+      "organ_system": "Central Nervous System",
+      "color": "#EEEE55",
+      "uberon_id": "UBERON:0002420",
+      "median_tpm": 0.29,
+      "log2_tpm": 0.3674,
+      "rank": 51
+    },
+    {
+      "tissue_id": "Brain_Putamen_basal_ganglia",
+      "tissue_name": "Brain - Putamen (basal ganglia)",
+      "organ_system": "Central Nervous System",
+      "color": "#E1BEE7",
+      "uberon_id": "UBERON:0001874",
+      "median_tpm": 0.28,
+      "log2_tpm": 0.3561,
+      "rank": 52
+    },
+    {
+      "tissue_id": "Brain_Cerebellar_Hemisphere",
+      "tissue_name": "Brain - Cerebellar Hemisphere",
+      "organ_system": "Central Nervous System",
+      "color": "#EEDD00",
+      "uberon_id": "UBERON:0002245",
+      "median_tpm": 0.24,
+      "log2_tpm": 0.3103,
+      "rank": 53
+    },
+    {
+      "tissue_id": "Brain_Cerebellum",
+      "tissue_name": "Brain - Cerebellum",
+      "organ_system": "Central Nervous System",
+      "color": "#EECC00",
+      "uberon_id": "UBERON:0002037",
+      "median_tpm": 0.22,
+      "log2_tpm": 0.2869,
+      "rank": 54
+    }
+  ],
+  "organ_systems": [
+    {
+      "name": "Hemic / Immune",
+      "tissue_count": 2,
+      "median_tpm": 45.3,
+      "max_tpm": 48.5,
+      "tissues": [
+        "Whole Blood",
+        "Spleen"
+      ],
+      "primary_color": "#C2185B"
+    },
+    {
+      "name": "Respiratory",
+      "tissue_count": 1,
+      "median_tpm": 18.4,
+      "max_tpm": 18.4,
+      "tissues": [
+        "Lung"
+      ],
+      "primary_color": "#00CCBB"
+    },
+    {
+      "name": "Digestive / Gastrointestinal",
+      "tissue_count": 9,
+      "median_tpm": 7.4,
+      "max_tpm": 12.3,
+      "tissues": [
+        "Small Intestine - Terminal Ileum",
+        "Colon - Transverse",
+        "Colon - Sigmoid",
+        "Stomach",
+        "Esophagus - Mucosa",
+        "Esophagus - Gastroesophageal Junction",
+        "Esophagus - Muscularis",
+        "Liver",
+        "Pancreas"
+      ],
+      "primary_color": "#555522"
+    },
+    {
+      "name": "Adipose / Integumentary",
+      "tissue_count": 11,
+      "median_tpm": 4.6,
+      "max_tpm": 14.5,
+      "tissues": [
+        "Cells - EBV-transformed lymphocytes",
+        "Skin - Sun Exposed (Lower leg)",
+        "Skin - Not Sun Exposed (Suprapubic)",
+        "Adipose - Visceral (Omentum)",
+        "Minor Salivary Gland",
+        "Adipose - Subcutaneous",
+        "Cells - Cultured fibroblasts",
+        "Kidney - Cortex",
+        "Kidney - Medulla",
+        "Bladder",
+        "Nerve - Tibial"
+      ],
+      "primary_color": "#99CC66"
+    },
+    {
+      "name": "Endocrine",
+      "tissue_count": 3,
+      "median_tpm": 2.9,
+      "max_tpm": 3.8,
+      "tissues": [
+        "Thyroid",
+        "Adrenal Gland",
+        "Pituitary"
+      ],
+      "primary_color": "#006600"
+    },
+    {
+      "name": "Reproductive",
+      "tissue_count": 9,
+      "median_tpm": 2.8,
+      "max_tpm": 3.5,
+      "tissues": [
+        "Cervix - Ectocervix",
+        "Breast - Mammary Tissue",
+        "Cervix - Endocervix",
+        "Vagina",
+        "Ovary",
+        "Uterus",
+        "Fallopian Tube",
+        "Prostate",
+        "Testis"
+      ],
+      "primary_color": "#00AAAA"
+    },
+    {
+      "name": "Cardiovascular",
+      "tissue_count": 5,
+      "median_tpm": 2.1,
+      "max_tpm": 2.5,
+      "tissues": [
+        "Artery - Aorta",
+        "Artery - Coronary",
+        "Artery - Tibial",
+        "Heart - Atrial Appendage",
+        "Heart - Left Ventricle"
+      ],
+      "primary_color": "#FF5555"
+    },
+    {
+      "name": "Musculoskeletal",
+      "tissue_count": 1,
+      "median_tpm": 0.8,
+      "max_tpm": 0.8,
+      "tissues": [
+        "Muscle - Skeletal"
+      ],
+      "primary_color": "#AAEEFF"
+    },
+    {
+      "name": "Central Nervous System",
+      "tissue_count": 13,
+      "median_tpm": 0.33,
+      "max_tpm": 0.48,
+      "tissues": [
+        "Brain - Spinal cord (cervical c-1)",
+        "Brain - Cortex",
+        "Brain - Frontal Cortex (BA9)",
+        "Brain - Hypothalamus",
+        "Brain - Anterior cingulate cortex (BA24)",
+        "Brain - Hippocampus",
+        "Brain - Amygdala",
+        "Brain - Substantia nigra",
+        "Brain - Nucleus accumbens (basal ganglia)",
+        "Brain - Caudate (basal ganglia)",
+        "Brain - Putamen (basal ganglia)",
+        "Brain - Cerebellar Hemisphere",
+        "Brain - Cerebellum"
+      ],
+      "primary_color": "#D1C4E9"
+    }
+  ]
+}

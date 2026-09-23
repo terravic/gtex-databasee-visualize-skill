@@ -1,0 +1,382 @@
+{
+  "data": [
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Adipose_Subcutaneous",
+      "median": 4.6,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Adipose_Visceral_Omentum",
+      "median": 5.3,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Adrenal_Gland",
+      "median": 2.9,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Artery_Aorta",
+      "median": 2.5,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Artery_Coronary",
+      "median": 2.3,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Artery_Tibial",
+      "median": 2.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Bladder",
+      "median": 2.9,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Amygdala",
+      "median": 0.33,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Anterior_cingulate_cortex_BA24",
+      "median": 0.38,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Caudate_basal_ganglia",
+      "median": 0.29,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Cerebellar_Hemisphere",
+      "median": 0.24,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Cerebellum",
+      "median": 0.22,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Cortex",
+      "median": 0.45,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Frontal_Cortex_BA9",
+      "median": 0.42,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Hippocampus",
+      "median": 0.35,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Hypothalamus",
+      "median": 0.41,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Nucleus_accumbens_basal_ganglia",
+      "median": 0.31,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Putamen_basal_ganglia",
+      "median": 0.28,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Spinal_cord_cervical_c-1",
+      "median": 0.48,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Brain_Substantia_nigra",
+      "median": 0.32,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Breast_Mammary_Tissue",
+      "median": 3.4,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Cells_Cultured_fibroblasts",
+      "median": 3.9,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Cells_EBV-transformed_lymphocytes",
+      "median": 14.5,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Cervix_Ectocervix",
+      "median": 3.5,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Cervix_Endocervix",
+      "median": 3.2,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Colon_Sigmoid",
+      "median": 9.7,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Colon_Transverse",
+      "median": 10.8,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Esophagus_Gastroesophageal_Junction",
+      "median": 6.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Esophagus_Mucosa",
+      "median": 7.4,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Esophagus_Muscularis",
+      "median": 5.2,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Fallopian_Tube",
+      "median": 2.6,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Heart_Atrial_Appendage",
+      "median": 1.9,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Heart_Left_Ventricle",
+      "median": 1.8,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Kidney_Cortex",
+      "median": 3.7,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Kidney_Medulla",
+      "median": 3.2,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Liver",
+      "median": 4.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Lung",
+      "median": 18.4,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Minor_Salivary_Gland",
+      "median": 5.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Muscle_Skeletal",
+      "median": 0.8,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Nerve_Tibial",
+      "median": 1.7,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Ovary",
+      "median": 2.8,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Pancreas",
+      "median": 1.2,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Pituitary",
+      "median": 2.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Prostate",
+      "median": 2.4,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Skin_Not_Sun_Exposed_Suprapubic",
+      "median": 5.9,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Skin_Sun_Exposed_Lower_leg",
+      "median": 6.8,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Small_Intestine_Terminal_Ileum",
+      "median": 12.3,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Spleen",
+      "median": 42.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Stomach",
+      "median": 8.2,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Testis",
+      "median": 1.5,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Thyroid",
+      "median": 3.8,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Uterus",
+      "median": 2.7,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Vagina",
+      "median": 3.1,
+      "unit": "TPM"
+    },
+    {
+      "gencodeId": "ENSG00000232810.2",
+      "geneSymbol": "TNF",
+      "tissueSiteDetailId": "Whole_Blood",
+      "median": 48.5,
+      "unit": "TPM"
+    }
+  ]
+}

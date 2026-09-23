@@ -1,0 +1,326 @@
+{
+  "Adipose_Subcutaneous": {
+    "name": "Adipose - Subcutaneous",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#FF8C00",
+    "uberon_id": "UBERON:0002190"
+  },
+  "Adipose_Visceral_Omentum": {
+    "name": "Adipose - Visceral (Omentum)",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#FFA500",
+    "uberon_id": "UBERON:0003688"
+  },
+  "Adrenal_Gland": {
+    "name": "Adrenal Gland",
+    "organ_system": "Endocrine",
+    "color": "#33AA00",
+    "uberon_id": "UBERON:0002369"
+  },
+  "Artery_Aorta": {
+    "name": "Artery - Aorta",
+    "organ_system": "Cardiovascular",
+    "color": "#FF5555",
+    "uberon_id": "UBERON:0000947"
+  },
+  "Artery_Coronary": {
+    "name": "Artery - Coronary",
+    "organ_system": "Cardiovascular",
+    "color": "#EE4444",
+    "uberon_id": "UBERON:0001621"
+  },
+  "Artery_Tibial": {
+    "name": "Artery - Tibial",
+    "organ_system": "Cardiovascular",
+    "color": "#DD2222",
+    "uberon_id": "UBERON:0007610"
+  },
+  "Bladder": {
+    "name": "Bladder",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#AA8800",
+    "uberon_id": "UBERON:0001255"
+  },
+  "Brain_Amygdala": {
+    "name": "Brain - Amygdala",
+    "organ_system": "Central Nervous System",
+    "color": "#EEEE00",
+    "uberon_id": "UBERON:0001876"
+  },
+  "Brain_Anterior_cingulate_cortex_BA24": {
+    "name": "Brain - Anterior cingulate cortex (BA24)",
+    "organ_system": "Central Nervous System",
+    "color": "#EEEE22",
+    "uberon_id": "UBERON:0009835"
+  },
+  "Brain_Caudate_basal_ganglia": {
+    "name": "Brain - Caudate (basal ganglia)",
+    "organ_system": "Central Nervous System",
+    "color": "#EEEE55",
+    "uberon_id": "UBERON:0002420"
+  },
+  "Brain_Cerebellar_Hemisphere": {
+    "name": "Brain - Cerebellar Hemisphere",
+    "organ_system": "Central Nervous System",
+    "color": "#EEDD00",
+    "uberon_id": "UBERON:0002245"
+  },
+  "Brain_Cerebellum": {
+    "name": "Brain - Cerebellum",
+    "organ_system": "Central Nervous System",
+    "color": "#EECC00",
+    "uberon_id": "UBERON:0002037"
+  },
+  "Brain_Cortex": {
+    "name": "Brain - Cortex",
+    "organ_system": "Central Nervous System",
+    "color": "#7B1FA2",
+    "uberon_id": "UBERON:0001851"
+  },
+  "Brain_Frontal_Cortex_BA9": {
+    "name": "Brain - Frontal Cortex (BA9)",
+    "organ_system": "Central Nervous System",
+    "color": "#9C27B0",
+    "uberon_id": "UBERON:0009834"
+  },
+  "Brain_Hippocampus": {
+    "name": "Brain - Hippocampus",
+    "organ_system": "Central Nervous System",
+    "color": "#AB47BC",
+    "uberon_id": "UBERON:0002310"
+  },
+  "Brain_Hypothalamus": {
+    "name": "Brain - Hypothalamus",
+    "organ_system": "Central Nervous System",
+    "color": "#BA68C8",
+    "uberon_id": "UBERON:0001898"
+  },
+  "Brain_Nucleus_accumbens_basal_ganglia": {
+    "name": "Brain - Nucleus accumbens (basal ganglia)",
+    "organ_system": "Central Nervous System",
+    "color": "#CE93D8",
+    "uberon_id": "UBERON:0001882"
+  },
+  "Brain_Putamen_basal_ganglia": {
+    "name": "Brain - Putamen (basal ganglia)",
+    "organ_system": "Central Nervous System",
+    "color": "#E1BEE7",
+    "uberon_id": "UBERON:0001874"
+  },
+  "Brain_Spinal_cord_cervical_c-1": {
+    "name": "Brain - Spinal cord (cervical c-1)",
+    "organ_system": "Central Nervous System",
+    "color": "#D1C4E9",
+    "uberon_id": "UBERON:0002726"
+  },
+  "Brain_Substantia_nigra": {
+    "name": "Brain - Substantia nigra",
+    "organ_system": "Central Nervous System",
+    "color": "#B39DDB",
+    "uberon_id": "UBERON:0002038"
+  },
+  "Breast_Mammary_Tissue": {
+    "name": "Breast - Mammary Tissue",
+    "organ_system": "Reproductive",
+    "color": "#33CCCC",
+    "uberon_id": "UBERON:0000310"
+  },
+  "Cells_Cultured_fibroblasts": {
+    "name": "Cells - Cultured fibroblasts",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#AAEE77",
+    "uberon_id": "EFO:0002009"
+  },
+  "Cells_EBV-transformed_lymphocytes": {
+    "name": "Cells - EBV-transformed lymphocytes",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#99CC66",
+    "uberon_id": "EFO:0005292"
+  },
+  "Cervix_Ectocervix": {
+    "name": "Cervix - Ectocervix",
+    "organ_system": "Reproductive",
+    "color": "#00AAAA",
+    "uberon_id": "UBERON:0012249"
+  },
+  "Cervix_Endocervix": {
+    "name": "Cervix - Endocervix",
+    "organ_system": "Reproductive",
+    "color": "#008888",
+    "uberon_id": "UBERON:0000002"
+  },
+  "Colon_Sigmoid": {
+    "name": "Colon - Sigmoid",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#EEBB77",
+    "uberon_id": "UBERON:0001159"
+  },
+  "Colon_Transverse": {
+    "name": "Colon - Transverse",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#CC9955",
+    "uberon_id": "UBERON:0001157"
+  },
+  "Esophagus_Gastroesophageal_Junction": {
+    "name": "Esophagus - Gastroesophageal Junction",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#8B5A2B",
+    "uberon_id": "UBERON:0007650"
+  },
+  "Esophagus_Mucosa": {
+    "name": "Esophagus - Mucosa",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#552200",
+    "uberon_id": "UBERON:0002469"
+  },
+  "Esophagus_Muscularis": {
+    "name": "Esophagus - Muscularis",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#BB7744",
+    "uberon_id": "UBERON:0004648"
+  },
+  "Fallopian_Tube": {
+    "name": "Fallopian Tube",
+    "organ_system": "Reproductive",
+    "color": "#00CCCC",
+    "uberon_id": "UBERON:0001303"
+  },
+  "Heart_Atrial_Appendage": {
+    "name": "Heart - Atrial Appendage",
+    "organ_system": "Cardiovascular",
+    "color": "#990000",
+    "uberon_id": "UBERON:0006618"
+  },
+  "Heart_Left_Ventricle": {
+    "name": "Heart - Left Ventricle",
+    "organ_system": "Cardiovascular",
+    "color": "#D32F2F",
+    "uberon_id": "UBERON:0002084"
+  },
+  "Kidney_Cortex": {
+    "name": "Kidney - Cortex",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#226666",
+    "uberon_id": "UBERON:0001225"
+  },
+  "Kidney_Medulla": {
+    "name": "Kidney - Medulla",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#114444",
+    "uberon_id": "UBERON:0000362"
+  },
+  "Liver": {
+    "name": "Liver",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#AABB66",
+    "uberon_id": "UBERON:0002107"
+  },
+  "Lung": {
+    "name": "Lung",
+    "organ_system": "Respiratory",
+    "color": "#00CCBB",
+    "uberon_id": "UBERON:0002048"
+  },
+  "Minor_Salivary_Gland": {
+    "name": "Minor Salivary Gland",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#99BB88",
+    "uberon_id": "UBERON:0001832"
+  },
+  "Muscle_Skeletal": {
+    "name": "Muscle - Skeletal",
+    "organ_system": "Musculoskeletal",
+    "color": "#AAEEFF",
+    "uberon_id": "UBERON:0001134"
+  },
+  "Nerve_Tibial": {
+    "name": "Nerve - Tibial",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#FFDD33",
+    "uberon_id": "UBERON:0001323"
+  },
+  "Ovary": {
+    "name": "Ovary",
+    "organ_system": "Reproductive",
+    "color": "#FFAACC",
+    "uberon_id": "UBERON:0000992"
+  },
+  "Pancreas": {
+    "name": "Pancreas",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#995522",
+    "uberon_id": "UBERON:0001264"
+  },
+  "Pituitary": {
+    "name": "Pituitary",
+    "organ_system": "Endocrine",
+    "color": "#AAFF99",
+    "uberon_id": "UBERON:0000007"
+  },
+  "Prostate": {
+    "name": "Prostate",
+    "organ_system": "Reproductive",
+    "color": "#DDDDDD",
+    "uberon_id": "UBERON:0002367"
+  },
+  "Skin_Not_Sun_Exposed_Suprapubic": {
+    "name": "Skin - Not Sun Exposed (Suprapubic)",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#0000FF",
+    "uberon_id": "UBERON:0004264"
+  },
+  "Skin_Sun_Exposed_Lower_leg": {
+    "name": "Skin - Sun Exposed (Lower leg)",
+    "organ_system": "Adipose / Integumentary",
+    "color": "#7777FF",
+    "uberon_id": "UBERON:0004264"
+  },
+  "Small_Intestine_Terminal_Ileum": {
+    "name": "Small Intestine - Terminal Ileum",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#555522",
+    "uberon_id": "UBERON:0002116"
+  },
+  "Spleen": {
+    "name": "Spleen",
+    "organ_system": "Hemic / Immune",
+    "color": "#778855",
+    "uberon_id": "UBERON:0002106"
+  },
+  "Stomach": {
+    "name": "Stomach",
+    "organ_system": "Digestive / Gastrointestinal",
+    "color": "#FFDD99",
+    "uberon_id": "UBERON:0000945"
+  },
+  "Testis": {
+    "name": "Testis",
+    "organ_system": "Reproductive",
+    "color": "#AAAAAA",
+    "uberon_id": "UBERON:0000473"
+  },
+  "Thyroid": {
+    "name": "Thyroid",
+    "organ_system": "Endocrine",
+    "color": "#006600",
+    "uberon_id": "UBERON:0002046"
+  },
+  "Uterus": {
+    "name": "Uterus",
+    "organ_system": "Reproductive",
+    "color": "#FF66FF",
+    "uberon_id": "UBERON:0000995"
+  },
+  "Vagina": {
+    "name": "Vagina",
+    "organ_system": "Reproductive",
+    "color": "#FF55AA",
+    "uberon_id": "UBERON:0000996"
+  },
+  "Whole_Blood": {
+    "name": "Whole Blood",
+    "organ_system": "Hemic / Immune",
+    "color": "#C2185B",
+    "uberon_id": "UBERON:0000178"
+  }
+}

@@ -1,0 +1,2 @@
+Notification: Please check the GTEx Portal terms of use and licensing at https://gtexportal.org/home/license and https://gtexportal.org/home/documentationPage#gtexApi. GTEx summary data is open access for research with mandatory attribution.
+Timestamp: 2026-09-18T19:27:21Z
