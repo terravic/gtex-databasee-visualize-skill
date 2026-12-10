@@ -15,6 +15,7 @@
 """Unit and interactive UI verification tests for dashboard HTML generation and DESIGN.md compliance."""
 
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from xml.etree import ElementTree as ET
 
 _root = pathlib.Path(__file__).resolve().parent.parent
@@ -31,6 +33,7 @@ for _d in [_root / "scripts", _root / "skills" / "gtex_databasee_visualize" / "s
 
 import generate_dashboard
 import run_pipeline
+import visualize_expression
 
 
 class TestGenerateDashboard(unittest.TestCase):
@@ -44,9 +47,11 @@ class TestGenerateDashboard(unittest.TestCase):
         with open(fixtures_dir / "tnf_eqtls.json", encoding="utf-8") as f:
             self.eqtl_data = json.load(f)
         self.ontology = generate_dashboard.load_ontology()
-        self.payload = generate_dashboard.assemble_dashboard_payload(
-            self.gene_data, self.expr_data, eqtl_data=self.eqtl_data, ontology=self.ontology
-        )
+        # Isolate from ambient host OS theme environment
+        with mock.patch.object(generate_dashboard, "detect_host_system_theme", return_value="dark"):
+            self.payload = generate_dashboard.assemble_dashboard_payload(
+                self.gene_data, self.expr_data, eqtl_data=self.eqtl_data, ontology=self.ontology
+            )
         self.html = generate_dashboard.generate_dashboard_html(self.payload)
 
     def test_dashboard_payload_and_html(self):
@@ -167,7 +172,7 @@ function makeClassList(initial = []) {
   };
 }
 
-function getEl(id) {
+function seedEl(id) {
   if (!elements[id]) {
     elements[id] = {
       id,
@@ -220,12 +225,17 @@ function getEl(id) {
   return elements[id];
 }
 
-// Seed initial elements from HTML IDs
+function getEl(id) {
+  return elements[id] || null;
+}
+
+// Seed initial elements from HTML IDs (do not auto-create nonexistent IDs on lookup)
 const idRegex = /id="([^"]+)"/g;
 let m;
 while ((m = idRegex.exec(html)) !== null) {
-  getEl(m[1]);
+  seedEl(m[1]);
 }
+seedEl("body");
 getEl("gtex-dashboard-data").textContent = rawJson;
 getEl("table-dataset-select").value = "expression";
 getEl("table-search").value = "";
@@ -238,10 +248,23 @@ const docRoot = {
   getAttribute(k) { return this.attrs[k] || null; }
 };
 
+let sseOpenedUrls = [];
+global.EventSource = function(url) {
+  sseOpenedUrls.push(url);
+  return { addEventListener() {}, close() {} };
+};
+
+let revokedUrls = [];
+global.Blob = function(parts, opts) { this.parts = parts; this.opts = opts; };
+global.URL = {
+  createObjectURL() { return "blob:mock-1"; },
+  revokeObjectURL(u) { revokedUrls.push(u); }
+};
+
 global.window = {
   scrollX: 0,
   scrollY: 0,
-  location: { protocol: "file:" },
+  location: { protocol: "https:" },
   listeners: {},
   addEventListener(ev, fn) {
     this.listeners[ev] = this.listeners[ev] || [];
@@ -272,7 +295,7 @@ global.document = {
   documentElement: docRoot,
   body: getEl("body"),
   getElementById(id) { return getEl(id); },
-  createElement(tag) { return getEl("created_" + tag + "_" + Math.random()); }
+  createElement(tag) { return seedEl("created_" + tag + "_" + Math.random()); }
 };
 
 // Execute dashboard script
@@ -440,39 +463,39 @@ const csvOut = api.exportCSV();
 if (!csvOut.includes("Variant_ID,rsID,Tissue") || !csvOut.includes("rs1800629")) {
   throw new Error("CSV export did not produce valid eQTL CSV records");
 }
+if (!csvOut.includes('"-0.47"')) {
+  throw new Error("CSV export should not corrupt valid negative numbers");
+}
+if (revokedUrls.length === 0) {
+  throw new Error("CSV export did not revoke Blob URL");
+}
+if (sseOpenedUrls.length !== 0) {
+  throw new Error("initLiveSSE should not make unsolicited /events requests without data-sse-url");
+}
 
-// 8. Verify Incremental State Update Preserves Viewport & Scroll
+// 8. Verify Incremental State Update Preserves Viewport, Scroll, Nested Keys & Updates Tau Badge
 global.window.scrollTo(0, 420);
 api.zoomStructural3D(1.35);
 const rotBefore = api.getState().structuralRotY;
 api.updateDashboardData({
   metadata: {
     gene_symbol: "TP53",
-    gencode_id: "ENSG00000141510.16",
-    gene_name: "tumor protein p53",
-    gene_type: "protein_coding",
-    chromosome: "chr17",
-    start: 7661779,
-    end: 7687550,
-    strand: "-",
-    dataset: "gtex_v10",
-    gencode_version: "v39",
-    generated_at: "2026-10-23T18:00:00Z"
+    gencode_id: "ENSG00000141510.16"
   },
   metrics: {
     tau_index: 0.412,
     specificity_category: "Ubiquitous / Broadly Expressed",
-    dynamic_ratio: 3.4,
-    max_tpm: 62.8,
-    top_tissue: "Skin - Sun Exposed (Lower leg)",
-    active_tissue_count: 54,
-    total_tissues: 54,
-    total_eqtls: 18,
-    top_lead_variant: "rs1800629"
+    max_tpm: 62.8
   }
 });
 if (getEl("header-gene-symbol").textContent !== "TP53" || getEl("kpi-max-tpm").textContent !== "62.8") {
   throw new Error("updateDashboardData did not update header or KPI DOM elements");
+}
+if (getEl("header-dataset").textContent !== "gtex_v10") {
+  throw new Error("updateDashboardData shallow-wiped omitted nested metadata keys");
+}
+if (!getEl("header-tau-badge").className.includes("status-nominal")) {
+  throw new Error("updateDashboardData did not update Tau severity badge class");
 }
 if (global.window.scrollY !== 420 || Math.abs(api.getState().structuralZoom - 1.35) > 0.01 || api.getState().structuralRotY !== rotBefore) {
   throw new Error("updateDashboardData failed to preserve scroll position or 3D camera state");
@@ -497,9 +520,11 @@ console.log("ALL_UI_INTERACTIONS_VERIFIED");
             self.assertIn("ALL_UI_INTERACTIONS_VERIFIED", res.stdout)
 
     def test_skill_pipeline_outputs_reflect_inputs(self):
-        """Verify that running the agent plugin skill with different inputs updates dashboard.html accordingly."""
+        """Verify that running the skill with different inputs updates isolated outputs without mutating repo root dashboard.html."""
+        root_dashboard = _root / "dashboard.html"
+        before_bytes = root_dashboard.read_bytes() if root_dashboard.exists() else None
+
         with tempfile.TemporaryDirectory() as tmpdir_region:
-            # 1. Regional chromosomal query
             res_region = run_pipeline.run_pipeline(
                 region="chr17:7000000-7100000",
                 tissue="Esophagus - Muscularis",
@@ -510,9 +535,11 @@ console.log("ALL_UI_INTERACTIONS_VERIFIED");
             self.assertEqual(res_region["gene_symbol"], "chr17:7000000-7100000")
             self.assertIn("chr17:7000000-7100000", dash_region)
             self.assertIn("REGIONAL_QUERY", dash_region)
+            # Confirm no TNF chr6 contamination in regional output
+            self.assertNotIn("ENSG00000232810.2", dash_region)
+            self.assertNotIn("rs1800629", dash_region)
 
         with tempfile.TemporaryDirectory() as tmpdir_tnf:
-            # 2. Full 54-tissue gene query (also restores workspace root dashboard.html to TNF)
             res_tnf = run_pipeline.run_pipeline(
                 gene="TNF",
                 mock=True,
@@ -522,6 +549,241 @@ console.log("ALL_UI_INTERACTIONS_VERIFIED");
             self.assertEqual(res_tnf["gene_symbol"], "TNF")
             self.assertIn("ENSG00000232810.2", dash_html)
             self.assertIn("Whole Blood", dash_html)
+
+        if before_bytes is not None:
+            self.assertEqual(root_dashboard.read_bytes(), before_bytes)
+
+    def test_xss_json_breakout_and_template_placeholder_collision(self):
+        malicious_gene = {
+            "data": [{
+                "geneSymbol": '<img src=x onerror=alert(1)>',
+                "gencodeId": "ENSG000001.1",
+                "description": '</script><script>alert("XSS")</script>',
+                "geneType": "protein_coding",
+                "chromosome": "chr6",
+                "start": 100,
+                "end": 200,
+                "strand": "+",
+            }]
+        }
+        malicious_expr = {
+            "data": [{"tissueSiteDetailId": '=CMD("calc"), "quoted"<script>x</script>', "median": 12.5}],
+            "requested_tissues": ['=CMD("calc"), "quoted"<script>x</script>'],
+        }
+        malicious_eqtl = {
+            "data": [{
+                "variantId": "chr6_150_C_T_b38",
+                "snpId": '"><svg onload=alert(2)>',
+                "tissueSiteDetailId": "Whole_Blood",
+                "pValue": 1e-9,
+                "nes": 0.4,
+            }]
+        }
+        with mock.patch.object(generate_dashboard, "detect_host_system_theme", return_value="dark"):
+            payload = generate_dashboard.assemble_dashboard_payload(
+                malicious_gene, malicious_expr, eqtl_data=malicious_eqtl, ontology=self.ontology
+            )
+        html_out = generate_dashboard.generate_dashboard_html(
+            payload,
+            title='</title><script>alert(3)</script> __GENE_SYMBOL__',
+        )
+
+        # 1. JSON island must not break out of </script> and must parse back intact
+        json_match = re.search(
+            r'<script id="gtex-dashboard-data" type="application/json">\s*([\s\S]*?)\s*</script>',
+            html_out,
+        )
+        self.assertIsNotNone(json_match)
+        self.assertNotIn("</script>", json_match.group(1))
+        parsed = json.loads(json_match.group(1))
+        self.assertEqual(parsed["metadata"]["gene_name"], '</script><script>alert("XSS")</script>')
+
+        # 2. Title & H1 must be HTML-escaped and not expand __GENE_SYMBOL__ inside title
+        title_match = re.search(r"<title>(.*?)</title>", html_out, re.DOTALL)
+        self.assertIsNotNone(title_match)
+        self.assertIn("&lt;/title&gt;&lt;script&gt;alert(3)&lt;/script&gt; __GENE_SYMBOL__", title_match.group(1))
+        self.assertNotIn("<script>alert(3)", html_out)
+        self.assertNotIn("<img src=x onerror=alert(1)>", html_out)
+
+        # 3. Verify client-side JS escaping & CSV formula/quote neutralization in Node
+        node_bin = shutil.which("node")
+        if node_bin:
+            xss_probe_js = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[2], "utf8");
+const jsonMatch = html.match(/<script id="gtex-dashboard-data" type="application\/json">\s*([\s\S]*?)\s*<\/script>/);
+const scriptMatches = [...html.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)];
+const appJs = scriptMatches[scriptMatches.length - 1][1];
+const elements = {};
+function mk(id) {
+  elements[id] = {
+    id, textContent: "", innerHTML: "", value: "", className: "", style: {}, width: 820, height: 480,
+    attrs: {}, children: [],
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return this.attrs[k] || null; },
+    addEventListener() {},
+    appendChild(c) { this.children.push(c); this.innerHTML += (c.innerHTML || ""); },
+    removeChild() {}, click() {},
+    getBoundingClientRect() { return { left: 0, top: 0, width: 1000, height: 580 }; },
+    getContext() { return null; }
+  };
+  return elements[id];
+}
+const idRe = /id="([^"]+)"/g;
+let m;
+while ((m = idRe.exec(html)) !== null) mk(m[1]);
+mk("body");
+elements["gtex-dashboard-data"].textContent = jsonMatch[1];
+elements["table-dataset-select"].value = "expression";
+global.window = { scrollX: 0, scrollY: 0, location: { protocol: "file:" }, addEventListener() {}, scrollTo() {} };
+global.localStorage = { getItem() { return null; }, setItem() {} };
+global.requestAnimationFrame = () => 1;
+global.cancelAnimationFrame = () => {};
+global.document = {
+  documentElement: { classList: { add() {}, remove() {} }, setAttribute() {}, getAttribute() { return null; } },
+  body: elements["body"],
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) { return mk("c_" + tag + "_" + Math.random()); }
+};
+const api = new Function(appJs + "; return { exportCSV, renderTable };")();
+const exprHtml = elements["expression-chart-container"].innerHTML;
+const eqtlHtml = elements["eqtl-volcano-container"].innerHTML;
+const tableHtml = elements["table-tbody"].innerHTML;
+if (exprHtml.includes("<script>") || tableHtml.includes("<script>") || eqtlHtml.includes("<svg onload")) {
+  throw new Error("Unescaped HTML/SVG injection detected in client-side renderers");
+}
+const csv = api.exportCSV();
+if (!csv.includes("\"'=CMD(\"\"calc\"\"), \"\"quoted\"\"")) {
+  throw new Error("CSV formula/quote escaping failed: " + csv);
+}
+console.log("XSS_AND_CSV_SAFE");
+"""
+            with tempfile.TemporaryDirectory() as tmpdir:
+                html_file = pathlib.Path(tmpdir) / "xss.html"
+                js_file = pathlib.Path(tmpdir) / "probe.js"
+                html_file.write_text(html_out, encoding="utf-8")
+                js_file.write_text(xss_probe_js, encoding="utf-8")
+                res = subprocess.run([node_bin, str(js_file), str(html_file)], capture_output=True, text=True, check=False)
+                self.assertEqual(res.returncode, 0, f"Node XSS/CSV probe failed:\n{res.stdout}\n{res.stderr}")
+                self.assertIn("XSS_AND_CSV_SAFE", res.stdout)
+
+    def test_nan_negative_tpm_and_analytics_parity(self):
+        with self.assertRaises(ValueError):
+            generate_dashboard.assemble_dashboard_payload(
+                self.gene_data,
+                {"data": [{"tissueSiteDetailId": "Whole_Blood", "median": float("nan")}]},
+                ontology=self.ontology,
+            )
+        with self.assertRaises(ValueError):
+            generate_dashboard.assemble_dashboard_payload(
+                self.gene_data,
+                {"data": [{"tissueSiteDetailId": "Whole_Blood", "median": -2.0}]},
+                ontology=self.ontology,
+            )
+
+        bad_payload = json.loads(json.dumps(self.payload))
+        bad_payload["metrics"]["tau_index"] = float("nan")
+        with self.assertRaises(ValueError):
+            generate_dashboard.generate_dashboard_html(bad_payload)
+
+        # Analytics parity with visualize_expression including unknown tissues
+        records_with_unknown = [
+            {"tissueSiteDetailId": "Whole_Blood", "median": 0.1},
+            {"tissueSiteDetailId": "Custom_Novel_Tissue", "median": 5.0},
+        ]
+        ve = visualize_expression.process_expression_data(records_with_unknown, self.ontology, gene_symbol="TNF")
+        with mock.patch.object(generate_dashboard, "detect_host_system_theme", return_value="dark"):
+            gd = generate_dashboard.assemble_dashboard_payload(
+                self.gene_data, {"data": records_with_unknown}, ontology=self.ontology
+            )
+        self.assertEqual(ve["metrics"]["total_tissues"], gd["metrics"]["total_tissues"])
+        self.assertEqual(ve["metrics"]["max_tpm"], gd["metrics"]["max_tpm"])
+        self.assertEqual(ve["metrics"]["tau_index"], gd["metrics"]["tau_index"])
+
+    def test_cli_fails_closed_on_missing_eqtl_and_reads_utf8_bom(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = pathlib.Path(tmpdir)
+            gene_bom = tmp / "gene.json"
+            expr_bom = tmp / "expr.json"
+            gene_bom.write_bytes(b"\xef\xbb\xbf" + (_root / "sample_data" / "tnf_gene.json").read_bytes())
+            expr_bom.write_bytes(b"\xef\xbb\xbf" + (_root / "sample_data" / "tnf_median_expression.json").read_bytes())
+
+            # Nonexistent --eqtl_json must fail closed and not write output
+            missing_out = tmp / "should_not_exist.html"
+            proc_bad = subprocess.run(
+                [
+                    sys.executable,
+                    str(_root / "scripts" / "generate_dashboard.py"),
+                    "--gene_json", str(gene_bom),
+                    "--expression_json", str(expr_bom),
+                    "--eqtl_json", str(tmp / "missing_eqtl.json"),
+                    "-o", str(missing_out),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc_bad.returncode, 0)
+            self.assertFalse(missing_out.exists())
+
+            # Nonexistent --region_eqtl_json must also fail closed
+            proc_bad_reg = subprocess.run(
+                [
+                    sys.executable,
+                    str(_root / "scripts" / "generate_dashboard.py"),
+                    "--gene_json", str(gene_bom),
+                    "--expression_json", str(expr_bom),
+                    "--region_eqtl_json", str(tmp / "missing_region.json"),
+                    "-o", str(missing_out),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc_bad_reg.returncode, 0)
+            self.assertFalse(missing_out.exists())
+
+            # Valid BOM inputs succeed
+            ok_out = tmp / "bom_dashboard.html"
+            proc_ok = subprocess.run(
+                [
+                    sys.executable,
+                    str(_root / "scripts" / "generate_dashboard.py"),
+                    "--gene_json", str(gene_bom),
+                    "--expression_json", str(expr_bom),
+                    "-o", str(ok_out),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stderr)
+            self.assertTrue(ok_out.exists())
+
+    def test_load_ontology_fails_closed_when_missing(self):
+        with mock.patch.object(pathlib.Path, "exists", return_value=False):
+            with self.assertRaises(FileNotFoundError):
+                generate_dashboard.load_ontology()
+
+    def test_detect_host_system_theme_kdeglobals_parses_section_not_substring(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fake_home = pathlib.Path(tmpdir)
+            kde_cfg = fake_home / ".config" / "kdeglobals"
+            kde_cfg.parent.mkdir(parents=True)
+            kde_cfg.write_text(
+                "# dark theme comment should not force dark mode\n[General]\nColorScheme=BreezeLight\n",
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(sys, "platform", "linux"),
+                mock.patch.dict(os.environ, {"GTK_THEME": ""}, clear=False),
+                mock.patch("subprocess.run", side_effect=FileNotFoundError("no gsettings")),
+                mock.patch.object(pathlib.Path, "home", return_value=fake_home),
+            ):
+                self.assertEqual(generate_dashboard.detect_host_system_theme(), "light")
+                kde_cfg.write_text("[General]\nColorScheme=BreezeDark\n", encoding="utf-8")
+                self.assertEqual(generate_dashboard.detect_host_system_theme(), "dark")
 
 
 if __name__ == "__main__":

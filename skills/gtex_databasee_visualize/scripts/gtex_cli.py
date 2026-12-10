@@ -16,15 +16,17 @@
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import logging
-import os
+import math
 import pathlib
+import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-import urllib.error
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] [%(levelname)s] %(message)s")
@@ -34,6 +36,11 @@ BASE_URL = "https://gtexportal.org/api/v2"
 DEFAULT_DATASET = "gtex_v10"
 DEFAULT_GENCODE = "v39"
 RATE_LIMIT_DELAY_SECONDS = 1.0
+MAX_PAGINATION_PAGES = 100
+
+
+class RegionValidationError(ValueError):
+    """Raised when a genomic region query violates coordinate or span constraints."""
 
 
 def find_workspace_root() -> pathlib.Path:
@@ -60,11 +67,14 @@ def check_and_enforce_license_guard(workspace_root: pathlib.Path) -> None:
         "https://gtexportal.org/home/license and https://gtexportal.org/home/documentationPage#gtexApi. "
         "GTEx summary data is open access for research with mandatory attribution."
     )
-    print(notice_msg)
-    licenses_dir.mkdir(parents=True, exist_ok=True)
+    print(notice_msg, file=sys.stderr)
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    primary_license.write_text(f"{notice_msg}\nTimestamp: {now_utc}\n")
-    logger.info("Created workspace license acknowledgement at %s", primary_license)
+    try:
+        licenses_dir.mkdir(parents=True, exist_ok=True)
+        primary_license.write_text(f"{notice_msg}\nTimestamp: {now_utc}\n", encoding="utf-8")
+        logger.info("Created workspace license acknowledgement at %s", primary_license)
+    except OSError as exc:
+        logger.warning("Unable to persist workspace license acknowledgement at %s: %s", primary_license, exc)
 
 
 def find_data_file(filename: str, subfolder: str = "sample_data") -> pathlib.Path:
@@ -85,45 +95,67 @@ def find_data_file(filename: str, subfolder: str = "sample_data") -> pathlib.Pat
 def load_tissue_ontology() -> dict:
     """Load canonical tissue mapping dictionary."""
     mapping_path = find_data_file("tissue_ontology_mapping.json", subfolder="references")
-    with open(mapping_path, "r", encoding="utf-8") as f:
+    with open(mapping_path, "r", encoding="utf-8-sig") as f:
         return json.load(f)
 
 
 def normalize_tissue_id(user_input: str, ontology: dict) -> str:
     """Resolve user-supplied tissue alias to canonical GTEx tissueSiteDetailId."""
+    if not isinstance(user_input, str) or not user_input.strip():
+        raise ValueError("Tissue identifier cannot be empty.")
+
     cleaned = user_input.strip()
     if cleaned in ontology:
         return cleaned
 
-    # Exact match after replacing spaces and hyphens with underscores
-    slug = cleaned.replace(" - ", "_").replace(" ", "_").replace("-", "_")
+    cleaned_lower = cleaned.lower()
+    slug_lower = cleaned.replace(" - ", "_").replace(" ", "_").replace("-", "_").lower()
     for canonical_id, meta in ontology.items():
-        if canonical_id.lower() == slug.lower():
+        cid_lower = canonical_id.lower()
+        if cid_lower == cleaned_lower or cid_lower.replace("-", "_") == slug_lower:
             return canonical_id
-        if meta.get("name", "").lower() == cleaned.lower():
+        if meta.get("name", "").lower() == cleaned_lower:
             return canonical_id
 
-    # Fuzzy prefix match
-    slug_lower = slug.lower()
-    for canonical_id in ontology:
-        if canonical_id.lower().startswith(slug_lower) or slug_lower in canonical_id.lower():
-            return canonical_id
+    # Unambiguous prefix match only (reject ambiguous short substrings)
+    matches = [
+        cid for cid in ontology
+        if cid.lower().startswith(slug_lower) or cid.lower().replace("-", "_").startswith(slug_lower)
+    ]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ValueError(f"Ambiguous GTEx tissue identifier '{user_input}'; matches: {matches}")
 
     raise ValueError(f"Unrecognized GTEx tissue identifier: {user_input}")
+
+
+def normalize_chromosome(chromosome: str) -> str:
+    """Normalize chromosome names (e.g. 'CHR17', '17', 'x') to canonical 'chr17'/'chrX'."""
+    chrom = chromosome.strip() if isinstance(chromosome, str) else ""
+    if not chrom:
+        raise RegionValidationError("Chromosome identifier cannot be empty.")
+    suffix = chrom[3:] if chrom.lower().startswith("chr") else chrom
+    if not re.fullmatch(r"([0-9]+|X|Y|M|MT)", suffix, re.IGNORECASE):
+        raise RegionValidationError(f"Invalid chromosome identifier: {chromosome!r}")
+    return f"chr{suffix.upper()}"
 
 
 class GTExClient:
     """GTEx Portal API V2 client enforcing polite rate-limiting and pagination."""
 
     def __init__(self, qps: float = 1.0):
+        if isinstance(qps, bool) or not isinstance(qps, (int, float)) or not math.isfinite(qps) or qps <= 0:
+            raise ValueError(f"qps must be a positive finite number, got {qps!r}")
         self.min_delay = 1.0 / qps
-        self.last_request_time = 0.0
+        self.last_request_time: float | None = None
 
     def _rate_limit(self) -> None:
-        elapsed = time.time() - self.last_request_time
-        if elapsed < self.min_delay:
-            time.sleep(self.min_delay - elapsed)
-        self.last_request_time = time.time()
+        if self.last_request_time is not None:
+            elapsed = time.monotonic() - self.last_request_time
+            if elapsed < self.min_delay:
+                time.sleep(self.min_delay - elapsed)
+        self.last_request_time = time.monotonic()
 
     def get(self, endpoint: str, params: dict) -> dict:
         """Perform sequential HTTP GET with rate limiting and pagination traversal."""
@@ -148,22 +180,41 @@ class GTExClient:
             logger.debug("Requesting %s", url)
             try:
                 with urllib.request.urlopen(req, timeout=30) as resp:
-                    payload = json.loads(resp.read().decode("utf-8"))
+                    payload = json.loads(resp.read().decode("utf-8-sig"))
             except urllib.error.HTTPError as e:
                 logger.error("HTTP error %s when requesting %s", e.code, url)
                 raise
             except Exception as e:
-                logger.error("Connection error requesting %s: %s", url, e)
+                logger.error(
+                    "Connection error requesting %s: %s. Re-run with --mock for deterministic offline execution.",
+                    url,
+                    e,
+                )
                 raise
+
+            if not isinstance(payload, dict):
+                raise ValueError(f"Unexpected non-object GTEx API payload: {type(payload).__name__}")
 
             data = payload.get("data", [])
             if isinstance(data, list):
                 all_records.extend(data)
             elif isinstance(data, dict):
                 return payload
+            elif data is not None:
+                raise ValueError(f"Unexpected GTEx API 'data' field type: {type(data).__name__}")
 
-            paging_info = payload.get("paging_info", {})
-            num_pages = paging_info.get("numberOfPages", 1)
+            paging_info = payload.get("paging_info")
+            if isinstance(paging_info, dict):
+                raw_pages = paging_info.get("numberOfPages", 1)
+                if raw_pages is None:
+                    pages_int = 1
+                elif isinstance(raw_pages, bool):
+                    raise ValueError(f"Invalid GTEx API paging_info.numberOfPages: {raw_pages!r}")
+                else:
+                    pages_int = int(raw_pages)
+                num_pages = max(1, min(pages_int, MAX_PAGINATION_PAGES))
+            else:
+                num_pages = 1
             page += 1
 
         return {"data": all_records}
@@ -171,21 +222,26 @@ class GTExClient:
 
 def resolve_gencode_id(gene_symbol: str, mock: bool = False) -> dict:
     """Resolve HGNC gene symbol to versioned GENCODE identifier."""
+    if not isinstance(gene_symbol, str) or not gene_symbol.strip():
+        raise ValueError("Gene symbol cannot be empty.")
+    gene_symbol = gene_symbol.strip()
     if mock:
         fixture_path = find_data_file("tnf_gene.json")
-        with open(fixture_path, "r", encoding="utf-8") as f:
+        with open(fixture_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         # If user asked for TNF or mock default
         records = data.get("data", [])
         for r in records:
             if r.get("geneSymbol", "").upper() == gene_symbol.upper():
                 return {"data": [r]}
-        # If symbol doesn't match TNF, synthesize mock record
+        # Deterministic synthetic mock record across PYTHONHASHSEED values
+        digest = hashlib.sha256(gene_symbol.upper().encode("utf-8")).hexdigest()
+        synth_num = int(digest[:8], 16) % 1000000
         return {
             "data": [
                 {
                     "geneSymbol": gene_symbol.upper(),
-                    "gencodeId": f"ENSG00000{abs(hash(gene_symbol)) % 1000000:06d}.1",
+                    "gencodeId": f"ENSG00000{synth_num:06d}.1",
                     "geneSymbolUpper": gene_symbol.upper(),
                     "description": f"Synthetic locus for {gene_symbol}",
                     "geneType": "protein_coding",
@@ -203,80 +259,132 @@ def resolve_gencode_id(gene_symbol: str, mock: bool = False) -> dict:
     return client.get("reference/gene", params)
 
 
+def normalize_tissue_list(tissues: list[str], ontology: dict) -> list[str]:
+    """Validate and normalize a non-empty list of tissue aliases."""
+    if not tissues:
+        raise ValueError("Tissue filter cannot be empty.")
+    canonical = []
+    seen = set()
+    for t in tissues:
+        cid = normalize_tissue_id(t, ontology)
+        if cid not in seen:
+            seen.add(cid)
+            canonical.append(cid)
+    return canonical
+
+
 def get_median_expression(gencode_id: str, tissues: list[str] | None = None, mock: bool = False) -> dict:
     """Fetch median expression across tissues for a versioned GENCODE ID."""
+    canonical_tissues = None
+    if tissues is not None:
+        ontology = load_tissue_ontology()
+        canonical_tissues = normalize_tissue_list(tissues, ontology)
+
     if mock:
         fixture_path = find_data_file("tnf_median_expression.json")
-        with open(fixture_path, "r", encoding="utf-8") as f:
+        with open(fixture_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         records = data.get("data", [])
-        if tissues:
-            ontology = load_tissue_ontology()
-            canonical_tissues = {normalize_tissue_id(t, ontology) for t in tissues}
-            records = [r for r in records if r.get("tissueSiteDetailId") in canonical_tissues]
+        if canonical_tissues is not None:
+            allowed = set(canonical_tissues)
+            records = [r for r in records if r.get("tissueSiteDetailId") in allowed]
+            return {"data": records, "requested_tissues": canonical_tissues}
         return {"data": records}
 
     client = GTExClient(qps=1.0)
     params = {"gencodeId": gencode_id, "datasetId": DEFAULT_DATASET}
-    if tissues:
-        ontology = load_tissue_ontology()
-        canonical_tissues = [normalize_tissue_id(t, ontology) for t in tissues]
+    if canonical_tissues is not None:
         params["tissueSiteDetailId"] = canonical_tissues
-    return client.get("expression/medianGeneExpression", params)
+    result = client.get("expression/medianGeneExpression", params)
+    if canonical_tissues is not None:
+        result["requested_tissues"] = canonical_tissues
+    return result
 
 
 def get_top_expressed_tissues(gencode_id: str, n: int = 5, mock: bool = False) -> dict:
     """Return top N tissues ranked by median expression."""
+    if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+        raise ValueError(f"n must be a positive integer, got {n!r}")
     res = get_median_expression(gencode_id, mock=mock)
     records = res.get("data", [])
-    sorted_records = sorted(records, key=lambda r: float(r.get("median", 0.0)), reverse=True)
+
+    def _median_key(rec: dict) -> float:
+        if not isinstance(rec, dict):
+            raise ValueError(f"Expected dict expression record, got {type(rec).__name__}")
+        raw = rec.get("median")
+        if isinstance(raw, bool):
+            raise ValueError(f"Invalid median TPM in record: {raw!r}")
+        val = 0.0 if raw is None else float(raw)
+        if not math.isfinite(val) or val < 0.0:
+            raise ValueError(f"Invalid median TPM in record: {raw!r}")
+        return val
+
+    sorted_records = sorted(records, key=_median_key, reverse=True)
     return {"data": sorted_records[:n]}
 
 
 def get_gene_eqtls(gencode_id: str, tissues: list[str] | None = None, mock: bool = False) -> dict:
     """Retrieve significant cis-eQTLs for a gene across tissues."""
+    canonical_tissues = None
+    if tissues is not None:
+        ontology = load_tissue_ontology()
+        canonical_tissues = normalize_tissue_list(tissues, ontology)
+
     if mock:
         fixture_path = find_data_file("tnf_eqtls.json")
-        with open(fixture_path, "r", encoding="utf-8") as f:
+        with open(fixture_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         records = data.get("data", [])
-        if tissues:
-            ontology = load_tissue_ontology()
-            canonical_tissues = {normalize_tissue_id(t, ontology) for t in tissues}
-            records = [r for r in records if r.get("tissueSiteDetailId") in canonical_tissues]
+        if canonical_tissues is not None:
+            allowed = set(canonical_tissues)
+            records = [r for r in records if r.get("tissueSiteDetailId") in allowed]
         return {"data": records}
 
     client = GTExClient(qps=1.0)
     params = {"gencodeId": gencode_id, "datasetId": DEFAULT_DATASET}
-    if tissues:
-        ontology = load_tissue_ontology()
-        canonical_tissues = [normalize_tissue_id(t, ontology) for t in tissues]
+    if canonical_tissues is not None:
         params["tissueSiteDetailId"] = canonical_tissues
     return client.get("association/singleTissueEqtl", params)
 
 
 def get_eqtls_in_region(chromosome: str, start: int, end: int, tissue_id: str, mock: bool = False) -> dict:
     """Retrieve eQTLs within an 8Mb genomic region for a specific tissue."""
+    norm_chrom = normalize_chromosome(chromosome)
+    if isinstance(start, bool) or isinstance(end, bool) or start < 0 or start >= end:
+        raise RegionValidationError(
+            f"Invalid genomic interval: start ({start}) must be >= 0 and < end ({end})."
+        )
     if end - start > 8000000:
-        raise ValueError("Chromosomal region exceeds maximum allowable span of 8,000,000 bp (8 Mb).")
+        raise RegionValidationError("Chromosomal region exceeds maximum allowable span of 8,000,000 bp (8 Mb).")
 
     ontology = load_tissue_ontology()
     canonical_tissue = normalize_tissue_id(tissue_id, ontology)
 
     if mock:
         fixture_path = find_data_file("chr17_region_eqtls.json")
-        with open(fixture_path, "r", encoding="utf-8") as f:
+        with open(fixture_path, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         records = data.get("data", [])
-        filtered = [
-            r for r in records
-            if start <= r.get("tssDistance", 0) + 7060000 <= end
-        ] if "chr17" in chromosome.lower() else records
-        return {"data": filtered if filtered else records}
+        filtered = []
+        for r in records:
+            if r.get("tissueSiteDetailId") != canonical_tissue:
+                continue
+            vid = str(r.get("variantId") or "")
+            parts = vid.split("_")
+            if len(parts) < 2:
+                continue
+            rec_chrom = parts[0]
+            try:
+                pos = int(parts[1])
+            except ValueError:
+                continue
+            if rec_chrom.lower() == norm_chrom.lower() and start <= pos <= end:
+                filtered.append(r)
+        return {"data": filtered}
 
     client = GTExClient(qps=1.0)
     params = {
-        "chromosome": chromosome if chromosome.startswith("chr") else f"chr{chromosome}",
+        "chromosome": norm_chrom,
         "start": start,
         "end": end,
         "tissueSiteDetailId": canonical_tissue,
@@ -287,9 +395,9 @@ def get_eqtls_in_region(chromosome: str, start: int, end: int, tissue_id: str, m
 
 def write_output(data: dict, output_path: str | None) -> None:
     """Format and write JSON output to file or stdout."""
-    formatted = json.dumps(data, indent=2)
+    formatted = json.dumps(data, indent=2, allow_nan=False)
     if output_path:
-        out_file = pathlib.Path(output_path)
+        out_file = pathlib.Path(output_path).expanduser()
         out_file.parent.mkdir(parents=True, exist_ok=True)
         out_file.write_text(formatted, encoding="utf-8")
         logger.info("Results written to %s", out_file)
@@ -341,28 +449,30 @@ def main():
 
     args = parser.parse_args()
 
-    # Pre-flight license guard check
-    ws_root = find_workspace_root()
-    check_and_enforce_license_guard(ws_root)
-
     try:
+        ws_root = find_workspace_root()
+        check_and_enforce_license_guard(ws_root)
+
         if args.subcommand == "resolve-gencode-id":
             res = resolve_gencode_id(args.gene_symbol, mock=args.mock)
             write_output(res, args.output)
         elif args.subcommand == "get-median-expression":
-            tissues = [t.strip() for t in args.tissues.split(",")] if args.tissues else None
+            tissues = [t.strip() for t in args.tissues.split(",")] if args.tissues is not None else None
             res = get_median_expression(args.gencode_id, tissues=tissues, mock=args.mock)
             write_output(res, args.output)
         elif args.subcommand == "get-top-expressed-tissues":
             res = get_top_expressed_tissues(args.gencode_id, n=args.n, mock=args.mock)
             write_output(res, args.output)
         elif args.subcommand == "get-gene-eqtls":
-            tissues = [t.strip() for t in args.tissues.split(",")] if args.tissues else None
+            tissues = [t.strip() for t in args.tissues.split(",")] if args.tissues is not None else None
             res = get_gene_eqtls(args.gencode_id, tissues=tissues, mock=args.mock)
             write_output(res, args.output)
         elif args.subcommand == "get-eqtls-in-region":
             res = get_eqtls_in_region(args.chromosome, args.start, args.end, args.tissue_id, mock=args.mock)
             write_output(res, args.output)
+    except RegionValidationError as e:
+        logger.error("Validation failed: %s", e)
+        sys.exit(2)
     except Exception as e:
         logger.error("Execution failed: %s", e)
         sys.exit(1)

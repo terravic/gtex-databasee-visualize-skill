@@ -14,18 +14,20 @@
 
 """System and integration tests for run_pipeline end-to-end execution."""
 
-import pathlib
-import sys
-_root = pathlib.Path(__file__).resolve().parent.parent
-for _d in [_root / 'scripts', _root / 'skills' / 'gtex_databasee_visualize' / 'scripts', _root]:
-    if str(_d) not in sys.path:
-        sys.path.insert(0, str(_d))
+import json
 import pathlib
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
+_root = pathlib.Path(__file__).resolve().parent.parent
+for _d in [_root / "scripts", _root / "skills" / "gtex_databasee_visualize" / "scripts", _root]:
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
+
+import gtex_cli
 import run_pipeline
 
 
@@ -44,31 +46,98 @@ class TestRunPipeline(unittest.TestCase):
             self.assertGreater(pathlib.Path(res["dashboard_path"]).stat().st_size, 1000)
 
     def test_pipeline_cli_invocation(self):
+        root_dashboard = _root / "dashboard.html"
+        before_bytes = root_dashboard.read_bytes() if root_dashboard.exists() else None
         with tempfile.TemporaryDirectory() as tmpdir:
             cmd = [
                 sys.executable,
-                "scripts/run_pipeline.py",
+                str(_root / "scripts" / "run_pipeline.py"),
                 "--gene", "TNF",
                 "--mock",
                 "-o", tmpdir
             ]
-            proc = subprocess.run(cmd, capture_output=True, text=True)
+            # Execute outside repo root to verify CWD independence
+            proc = subprocess.run(cmd, cwd=tmpdir, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, f"CLI stderr: {proc.stderr}")
             self.assertTrue((pathlib.Path(tmpdir) / "dashboard.html").exists())
             self.assertTrue((pathlib.Path(tmpdir) / "median_expression.json").exists())
+        if before_bytes is not None:
+            self.assertEqual(root_dashboard.read_bytes(), before_bytes)
 
     def test_skill_path_cli_invocation(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             cmd = [
                 sys.executable,
-                "skills/gtex_databasee_visualize/scripts/run_pipeline.py",
+                str(_root / "skills" / "gtex_databasee_visualize" / "scripts" / "run_pipeline.py"),
                 "--gene", "TNF",
                 "--mock",
                 "-o", tmpdir
             ]
-            proc = subprocess.run(cmd, capture_output=True, text=True)
+            proc = subprocess.run(cmd, cwd=tmpdir, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, f"CLI stderr: {proc.stderr}")
             self.assertTrue((pathlib.Path(tmpdir) / "dashboard.html").exists())
+
+    def test_region_mode_skips_gene_endpoints_and_avoids_tnf_contamination(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with (
+                mock.patch.object(gtex_cli, "get_median_expression", side_effect=AssertionError("must not query expression in region mode")),
+                mock.patch.object(gtex_cli, "get_gene_eqtls", side_effect=AssertionError("must not query gene eQTLs in region mode")),
+            ):
+                res = run_pipeline.run_pipeline(
+                    region="CHR17:7000000-7100000",
+                    tissue="Esophagus - Muscularis",
+                    mock=True,
+                    output_dir=tmpdir,
+                )
+            self.assertEqual(res["gene_symbol"], "chr17:7000000-7100000")
+            self.assertEqual(res["metrics"]["total_tissues"], 0)
+            eqtls = json.loads((pathlib.Path(tmpdir) / "processed_eqtls.json").read_text(encoding="utf-8"))
+            self.assertGreater(eqtls["total_records"], 0)
+            chroms = {r["chromosome"] for r in eqtls["records"]}
+            self.assertEqual(chroms, {"chr17"})
+
+    def test_region_validation_exits_with_code_2(self):
+        for bad_region in ("chr1:1000-9500000", "chr17:7100000-7000000"):
+            with tempfile.TemporaryDirectory() as tmpdir:
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(_root / "scripts" / "run_pipeline.py"),
+                        "--region", bad_region,
+                        "--mock",
+                        "-o", tmpdir,
+                    ],
+                    cwd=tmpdir,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 2, f"Expected exit 2 for {bad_region}, got {proc.returncode}: {proc.stderr}")
+
+    def test_empty_expression_fails_with_exit_1(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with mock.patch.object(gtex_cli, "get_median_expression", return_value={"data": []}):
+                with self.assertRaises(ValueError):
+                    run_pipeline.run_pipeline(gene="TNF", mock=True, output_dir=tmpdir)
+
+    def test_tissue_filter_subset_does_not_zero_fill_and_rejects_empty_tokens(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            res = run_pipeline.run_pipeline(
+                gene="TNF",
+                tissue="Whole Blood,Spleen",
+                mock=True,
+                output_dir=tmpdir,
+            )
+            self.assertEqual(res["metrics"]["total_tissues"], 2)
+            self.assertEqual(res["metrics"]["active_tissue_count"], 2)
+            self.assertLess(res["metrics"]["tau_index"], 0.2)
+
+            for bad_tissue in ("Whole Blood,", ""):
+                with self.assertRaises(ValueError):
+                    run_pipeline.run_pipeline(gene="TNF", tissue=bad_tissue, mock=True, output_dir=tmpdir)
+
+            with self.assertRaises(ValueError):
+                run_pipeline.run_pipeline(gene="TNF", top_n=-1, mock=True, output_dir=tmpdir)
 
 
 if __name__ == "__main__":

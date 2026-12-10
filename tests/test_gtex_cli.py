@@ -14,13 +14,20 @@
 
 """Unit tests for gtex_cli subcommands and tissue normalization."""
 
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import unittest
+from unittest import mock
+import urllib.error
+
 _root = pathlib.Path(__file__).resolve().parent.parent
-for _d in [_root / 'scripts', _root / 'skills' / 'gtex_databasee_visualize' / 'scripts', _root]:
+for _d in [_root / "scripts", _root / "skills" / "gtex_databasee_visualize" / "scripts", _root]:
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
-import unittest
+
 import gtex_cli
 
 
@@ -41,6 +48,23 @@ class TestGTExCLI(unittest.TestCase):
         # Invalid tissue name raises ValueError
         with self.assertRaises(ValueError):
             gtex_cli.normalize_tissue_id("Non_Existent_Organ", self.ontology)
+        # Empty / whitespace tissue tokens fail closed
+        for bad in ("", "   ", "\t"):
+            with self.assertRaises(ValueError):
+                gtex_cli.normalize_tissue_id(bad, self.ontology)
+        # Lowercase hyphenated canonical IDs resolve cleanly
+        self.assertEqual(
+            gtex_cli.normalize_tissue_id("brain_spinal_cord_cervical_c-1", self.ontology),
+            "Brain_Spinal_cord_cervical_c-1",
+        )
+        self.assertEqual(
+            gtex_cli.normalize_tissue_id("cells_ebv-transformed_lymphocytes", self.ontology),
+            "Cells_EBV-transformed_lymphocytes",
+        )
+        # Ambiguous prefixes/substrings fail closed
+        for ambig in ("a", "heart"):
+            with self.assertRaises(ValueError):
+                gtex_cli.normalize_tissue_id(ambig, self.ontology)
 
     def test_resolve_gencode_id_mock(self):
         res = gtex_cli.resolve_gencode_id("TNF", mock=True)
@@ -82,8 +106,127 @@ class TestGTExCLI(unittest.TestCase):
         self.assertGreater(len(records), 0)
 
     def test_region_span_limit_exceeded(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(gtex_cli.RegionValidationError):
             gtex_cli.get_eqtls_in_region("chr1", 1000, 9500000, "Whole_Blood", mock=True)
+
+    def test_region_validation_and_exit_code_2(self):
+        with self.assertRaises(gtex_cli.RegionValidationError):
+            gtex_cli.get_eqtls_in_region("chr17", 7100000, 7000000, "Esophagus_Muscularis", mock=True)
+        with self.assertRaises(gtex_cli.RegionValidationError):
+            gtex_cli.get_eqtls_in_region("chr17", -10, 7000000, "Esophagus_Muscularis", mock=True)
+        with self.assertRaises(gtex_cli.RegionValidationError):
+            gtex_cli.get_eqtls_in_region("chr17;bad", 100, 200, "Esophagus_Muscularis", mock=True)
+
+        self.assertEqual(gtex_cli.normalize_chromosome("CHR17"), "chr17")
+        self.assertEqual(gtex_cli.normalize_chromosome("x"), "chrX")
+
+        # Mock region query filters strictly by tissue and chromosome
+        wrong_tissue = gtex_cli.get_eqtls_in_region("chr17", 7010000, 7060000, "Whole_Blood", mock=True)
+        self.assertEqual(wrong_tissue["data"], [])
+        wrong_chrom = gtex_cli.get_eqtls_in_region("chr1", 7010000, 7060000, "Esophagus_Muscularis", mock=True)
+        self.assertEqual(wrong_chrom["data"], [])
+
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(_root / "scripts" / "gtex_cli.py"),
+                "get-eqtls-in-region",
+                "chr1",
+                "1000",
+                "9500000",
+                "Whole_Blood",
+                "--mock",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+
+    def test_trailing_comma_and_empty_tissues_rejected_by_cli(self):
+        for flag_val in ("Whole Blood,", ""):
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(_root / "scripts" / "gtex_cli.py"),
+                    "get-median-expression",
+                    "ENSG00000232810.2",
+                    "--tissues",
+                    flag_val,
+                    "--mock",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0, f"Expected failure for --tissues={flag_val!r}")
+
+    def test_negative_and_zero_top_n_rejected(self):
+        for bad_n in (-1, 0, True):
+            with self.assertRaises(ValueError):
+                gtex_cli.get_top_expressed_tissues("ENSG00000232810.2", n=bad_n, mock=True)
+
+    def test_deterministic_synthetic_mock_gencode_id(self):
+        ids = []
+        for seed in ("1", "2"):
+            env = {**os.environ, "PYTHONHASHSEED": seed}
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(_root / "scripts" / "gtex_cli.py"),
+                    "resolve-gencode-id",
+                    "NOVEL_SYNTH_GENE",
+                    "--mock",
+                ],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            ids.append(json.loads(proc.stdout)["data"][0]["gencodeId"])
+        self.assertEqual(ids[0], ids[1])
+
+    def test_client_validation_pagination_shapes_and_mock_hint(self):
+        for bad_qps in (0, -1.0, float("nan"), float("inf"), True):
+            with self.assertRaises(ValueError):
+                gtex_cli.GTExClient(qps=bad_qps)
+
+        client = gtex_cli.GTExClient(qps=100.0)
+
+        class _FakeResp:
+            def __init__(self, payload_bytes: bytes):
+                self._bytes = payload_bytes
+
+            def read(self):
+                return self._bytes
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        # paging_info: null should not raise AttributeError
+        with mock.patch("urllib.request.urlopen", return_value=_FakeResp(b'{"data": [{"id": 1}], "paging_info": null}')):
+            res = client.get("reference/gene", {"geneId": "TNF"})
+            self.assertEqual(res, {"data": [{"id": 1}]})
+
+        # Non-object payload raises clean ValueError
+        with mock.patch("urllib.request.urlopen", return_value=_FakeResp(b'[1, 2, 3]')):
+            with self.assertRaises(ValueError):
+                client.get("reference/gene", {"geneId": "TNF"})
+
+        # Network error logs --mock suggestion
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+            with self.assertLogs("gtex_cli", level="ERROR") as cm:
+                with self.assertRaises(urllib.error.URLError):
+                    client.get("reference/gene", {"geneId": "TNF"})
+            self.assertTrue(any("--mock" in msg for msg in cm.output))
+
+    def test_write_output_rejects_nan(self):
+        with self.assertRaises(ValueError):
+            gtex_cli.write_output({"bad": float("nan")}, None)
 
 
 if __name__ == "__main__":

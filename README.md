@@ -17,7 +17,7 @@ The `gtex-databasee-visualize` skill extends GTEx Portal data retrieval with aut
 3. Groups 54 tissue sites into 9 physiological organ systems based on Uberon anatomical ontology definitions.
 4. Computes the Yanai Tau tissue-specificity index (ranging from `0.0` for ubiquitous genes to `1.0` for strictly tissue-restricted genes) and maximum-to-median dynamic expression ratios.
 5. Maps cis-eQTL regulatory associations, calculating `-log10(p-value)`, normalized effect size (NES) slopes, and lead variants per tissue site.
-6. Compiles self-contained, theme-responsive HTML web dashboards (`dashboard.html`) containing a 54-tissue expression bar chart, a 2D spring-mass physics organ constellation, an organ-system breakdown, an eQTL volcano map, and CSV export without requiring an external web server.
+6. Compiles self-contained, theme-responsive HTML web dashboards (`dashboard.html`) featuring a three-icon theme selector (Light, Dark, System), a 54-tissue expression bar chart, an interactive 2D spring-mass physics relationship node map, a 3D structural data diagram, an organ-system concentration matrix and breakdown, a cis-eQTL volcano map, and CSV export without requiring an external web server.
 7. Supports offline execution (`--mock`) using synthetic JSON fixtures for testing and air-gapped environments.
 
 ---
@@ -136,7 +136,7 @@ Suppose you want to know whether common inherited DNA variants alter how much `T
 - **What to ask:**
   "Which genetic variants affect TNF expression levels in blood and spleen, and do they increase or decrease its activity?"
 - **What the skill produces:**
-  1. The skill identifies significant regulatory variants (cis-eQTLs), highlighting the lead variant **`rs1800629`** in Whole Blood (`p = 2.1e-15`, effect slope `+0.84`), which is associated with increased `TNF` expression, and **`rs361525`** in Lung, which is associated with reduced expression.
+  1. The skill identifies significant regulatory variants (cis-eQTLs), highlighting the lead variant **`rs1800629`** in Whole Blood (`p = 2.1e-15`, effect slope `+0.84`), which is associated with increased `TNF` expression, and **`rs1800759`** in Lung (`p = 5.4e-07`, effect slope `-0.38`), which is associated with reduced expression.
   2. You can open the **eQTL Regulatory Landscape** tab in `./output/TNF/dashboard.html` to inspect the volcano plot and hover over any dot to view its exact chromosomal coordinates and effect direction.
 
 ---
@@ -149,9 +149,8 @@ Suppose you want to know whether common inherited DNA variants alter how much `T
 - Shell Environment: Bash, Zsh, or standard command prompt.
 
 ### External Dependencies
-The core scripts use Python standard library modules (`urllib.request`, `json`, `math`, `argparse`, `pathlib`, `logging`) with optional packages listed in `requirements.txt`:
+The core runtime scripts use Python standard library modules only (`urllib.request`, `json`, `math`, `argparse`, `pathlib`, `logging`, `html`, `hashlib`) with built-in 1.0 QPS rate limiting. Automated tests use `requirements.txt`:
 - `pytest>=7.0.0` (used for running automated test suites).
-- `polite-http>=0.1.0` (optional; if absent, the client uses rate-limited standard library HTTP).
 
 ### Environment Setup
 From the project root directory, create and activate a virtual environment:

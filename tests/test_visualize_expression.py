@@ -14,13 +14,19 @@
 
 """Unit tests for expression transformations, Tau calculations, and organ clustering."""
 
+import json
 import pathlib
+import subprocess
 import sys
+import tempfile
+import unittest
+from xml.etree import ElementTree as ET
+
 _root = pathlib.Path(__file__).resolve().parent.parent
-for _d in [_root / 'scripts', _root / 'skills' / 'gtex_databasee_visualize' / 'scripts', _root]:
+for _d in [_root / "scripts", _root / "skills" / "gtex_databasee_visualize" / "scripts", _root]:
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
-import unittest
+
 import visualize_expression
 
 
@@ -76,6 +82,71 @@ class TestVisualizeExpression(unittest.TestCase):
         self.assertIn("<svg", svg)
         self.assertIn("</svg>", svg)
         self.assertIn("TNF", svg)
+
+    def test_requested_tissues_subset_avoids_zero_fill_distortion(self):
+        ontology = visualize_expression.load_ontology()
+        subset_records = [
+            {"tissueSiteDetailId": "Whole_Blood", "median": 48.5},
+            {"tissueSiteDetailId": "Spleen", "median": 42.1},
+        ]
+        result = visualize_expression.process_expression_data(
+            subset_records,
+            ontology,
+            gene_symbol="TNF",
+            gencode_id="ENSG00000232810.2",
+            requested_tissues=["Whole_Blood", "Spleen"],
+        )
+        self.assertEqual(result["metrics"]["total_tissues"], 2)
+        self.assertEqual(result["metrics"]["active_tissue_count"], 2)
+        self.assertEqual(len(result["organ_systems"]), 1)
+        self.assertLess(result["metrics"]["tau_index"], 0.2)
+
+    def test_invalid_metrics_and_shapes_fail_closed(self):
+        ontology = visualize_expression.load_ontology()
+        for bad_median in (float("nan"), float("inf"), -2.0, True):
+            with self.assertRaises(ValueError):
+                visualize_expression.process_expression_data(
+                    [{"tissueSiteDetailId": "Whole_Blood", "median": bad_median}],
+                    ontology,
+                )
+        with self.assertRaises(ValueError):
+            visualize_expression.process_expression_data("not-a-list", ontology)  # type: ignore[arg-type]
+
+        # None median defaults cleanly to 0.0
+        res = visualize_expression.process_expression_data(
+            [{"tissueSiteDetailId": "Whole_Blood", "median": None}],
+            ontology,
+            requested_tissues=["Whole_Blood"],
+        )
+        self.assertEqual(res["expression"][0]["median_tpm"], 0.0)
+
+    def test_render_svg_escapes_xml_special_chars(self):
+        data = {
+            "gene_symbol": 'TNF & <script>alert("x")</script>',
+            "expression": [
+                {"tissue_name": 'Blood & <img src="x">', "median_tpm": 42.0, "color": '#0D9488" onclick="x'}
+            ],
+        }
+        svg = visualize_expression.render_svg_chart(data)
+        self.assertNotIn("<script>", svg)
+        root_elem = ET.fromstring(svg)
+        self.assertTrue(root_elem.tag.endswith("svg"))
+
+    def test_cli_reads_utf8_bom_json(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bom_in = pathlib.Path(tmpdir) / "bom_expr.json"
+            out_json = pathlib.Path(tmpdir) / "out.json"
+            payload = {"data": [{"tissueSiteDetailId": "Whole_Blood", "median": 12.5}], "requested_tissues": ["Whole_Blood"]}
+            bom_in.write_bytes(b"\xef\xbb\xbf" + json.dumps(payload).encode("utf-8"))
+            proc = subprocess.run(
+                [sys.executable, str(_root / "scripts" / "visualize_expression.py"), "-i", str(bom_in), "-o", str(out_json)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out_data = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(out_data["metrics"]["total_tissues"], 1)
 
 
 if __name__ == "__main__":

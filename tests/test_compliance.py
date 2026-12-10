@@ -46,8 +46,9 @@ class TestCompliance(unittest.TestCase):
         for ext in scan_extensions:
             all_files.extend(root.rglob(f"*{ext}"))
 
+        skip_dirs = {".git", "venv", ".venv", "__pycache__", ".pytest_cache", "node_modules"}
         for f in all_files:
-            if ".git" in f.parts or "venv" in f.parts or f.name == "test_compliance.py":
+            if any(part in skip_dirs for part in f.parts) or f.name == "test_compliance.py":
                 continue
             text = f.read_text(encoding="utf-8", errors="ignore")
             for c in text:
@@ -74,6 +75,29 @@ class TestCompliance(unittest.TestCase):
         self.assertTrue((sample_dir / "tnf_median_expression.json").exists())
         self.assertTrue((sample_dir / "tnf_eqtls.json").exists())
         self.assertTrue((sample_dir / "chr17_region_eqtls.json").exists())
+
+    def test_skill_mirrors_are_synchronized(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        skill_root = root / "skills" / "gtex_databasee_visualize"
+        mirrored_pairs = [
+            (root / "scripts" / name, skill_root / "scripts" / name)
+            for name in [
+                "gtex_cli.py",
+                "run_pipeline.py",
+                "visualize_expression.py",
+                "visualize_eqtl.py",
+                "generate_dashboard.py",
+            ]
+        ] + [
+            (root / "SKILL.md", skill_root / "SKILL.md"),
+            (root / "references" / "dashboard_schema.md", skill_root / "references" / "dashboard_schema.md"),
+        ]
+        for primary, mirror in mirrored_pairs:
+            self.assertEqual(
+                primary.read_bytes(),
+                mirror.read_bytes(),
+                f"Mirrored file drifted: {primary} vs {mirror}",
+            )
 
 
 if __name__ == "__main__":

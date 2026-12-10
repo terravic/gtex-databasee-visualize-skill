@@ -14,15 +14,20 @@
 
 """Unit tests for GTEx workspace license guard."""
 
+import contextlib
+import io
+import json
 import pathlib
+import subprocess
 import sys
-_root = pathlib.Path(__file__).resolve().parent.parent
-for _d in [_root / 'scripts', _root / 'skills' / 'gtex_databasee_visualize' / 'scripts', _root]:
-    if str(_d) not in sys.path:
-        sys.path.insert(0, str(_d))
-import pathlib
 import tempfile
 import unittest
+from unittest import mock
+
+_root = pathlib.Path(__file__).resolve().parent.parent
+for _d in [_root / "scripts", _root / "skills" / "gtex_databasee_visualize" / "scripts", _root]:
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 
 import gtex_cli
 
@@ -53,6 +58,37 @@ class TestLicenseGuard(unittest.TestCase):
 
             gtex_cli.check_and_enforce_license_guard(tmp_root)
             self.assertEqual(license_file.read_text(encoding="utf-8"), existing_content)
+
+    def test_license_guard_writes_notice_to_stderr_not_stdout(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = pathlib.Path(tmpdir)
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(stderr_buf):
+                gtex_cli.check_and_enforce_license_guard(tmp_root)
+
+            self.assertEqual(stdout_buf.getvalue(), "")
+            self.assertIn("GTEx Portal terms of use", stderr_buf.getvalue())
+
+    def test_license_guard_survives_readonly_workspace(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = pathlib.Path(tmpdir)
+            stderr_buf = io.StringIO()
+            with mock.patch.object(pathlib.Path, "mkdir", side_effect=PermissionError("read-only filesystem")):
+                with contextlib.redirect_stderr(stderr_buf):
+                    gtex_cli.check_and_enforce_license_guard(tmp_root)
+            self.assertIn("GTEx Portal terms of use", stderr_buf.getvalue())
+
+    def test_cli_stdout_is_valid_json_when_license_missing(self):
+        proc = subprocess.run(
+            [sys.executable, str(_root / "scripts" / "gtex_cli.py"), "resolve-gencode-id", "TNF", "--mock"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        parsed = json.loads(proc.stdout)
+        self.assertEqual(parsed["data"][0]["geneSymbol"], "TNF")
 
 
 if __name__ == "__main__":

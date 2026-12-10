@@ -15,14 +15,23 @@
 """Standalone interactive HTML dashboard generator adhering strictly to DESIGN.md."""
 
 import argparse
+import configparser
 from datetime import datetime, timezone
+import html
 import json
 import logging
-import math
 import os
 import pathlib
+import re
 import subprocess
 import sys
+
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import visualize_eqtl
+import visualize_expression
 
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] [%(levelname)s] %(message)s")
 logger = logging.getLogger("generate_dashboard")
@@ -49,11 +58,12 @@ SEMANTIC_ORGAN_PALETTE = {
 
 
 def find_workspace_root() -> pathlib.Path:
+    """Locate the workspace root containing .licenses or SKILL_LICENSES.md."""
     current = pathlib.Path(__file__).resolve().parent
-    for p in [current, current.parent, current.parent.parent]:
-        if (p / "references").exists() or (p / "SKILL_LICENSES.md").exists():
+    for p in [current, current.parent, current.parent.parent, current.parent.parent.parent]:
+        if (p / "SKILL_LICENSES.md").exists() or (p / ".licenses").exists():
             return p
-    return current.parent
+    return current.parent if (current.parent / "references").exists() else current.parent.parent
 
 
 def detect_host_system_theme() -> str:
@@ -98,10 +108,17 @@ def detect_host_system_theme() -> str:
                 except Exception:
                     pass
             kde_cfg = pathlib.Path.home() / ".config" / "kdeglobals"
-            if kde_cfg.exists():
-                content = kde_cfg.read_text(encoding="utf-8", errors="ignore").lower()
-                if "breezedark" in content or "dark" in content:
+            if kde_cfg.is_file():
+                parser = configparser.ConfigParser(interpolation=None, strict=False)
+                parser.read(kde_cfg, encoding="utf-8")
+                scheme = (
+                    parser.get("General", "ColorScheme", fallback="")
+                    or parser.get("KDE", "LookAndFeelPackage", fallback="")
+                ).strip().lower()
+                if "dark" in scheme:
                     return "dark"
+                if scheme:
+                    return "light"
     except Exception:
         pass
     return "dark"
@@ -116,40 +133,9 @@ def load_ontology() -> dict:
     ]
     for c in candidates:
         if c.exists():
-            with open(c, "r", encoding="utf-8") as f:
+            with open(c, "r", encoding="utf-8-sig") as f:
                 return json.load(f)
-    return {}
-
-
-def calculate_tau(expression_values: list[float]) -> float:
-    n = len(expression_values)
-    if n <= 1:
-        return 0.0
-    x_max = max(expression_values)
-    if x_max <= 0.0:
-        return 0.0
-    total = sum(1.0 - (val / x_max) for val in expression_values)
-    return round(float(total / (n - 1)), 4)
-
-
-def classify_tau(tau: float) -> str:
-    if tau >= 0.85:
-        return "Highly Tissue-Specific"
-    elif tau >= 0.50:
-        return "Moderately Selective"
-    else:
-        return "Ubiquitous / Broadly Expressed"
-
-
-def calculate_dynamic_ratio(expression_values: list[float]) -> float:
-    non_zeros = sorted([v for v in expression_values if v > 0.0])
-    if not non_zeros:
-        return 0.0
-    mid = len(non_zeros) // 2
-    median_val = non_zeros[mid] if len(non_zeros) % 2 == 1 else (non_zeros[mid - 1] + non_zeros[mid]) / 2.0
-    if median_val <= 0.0:
-        return 0.0
-    return round(float(max(expression_values) / median_val), 2)
+    raise FileNotFoundError(f"tissue_ontology_mapping.json not found in {[str(c) for c in candidates]}")
 
 
 def semantic_color_for_organ(organ_system: str) -> str:
@@ -168,175 +154,105 @@ def assemble_dashboard_payload(
 
     # 1. Parse gene metadata
     gene_records = gene_data.get("data", []) if isinstance(gene_data, dict) else gene_data
-    gene_info = gene_records[0] if (gene_records and isinstance(gene_records, list)) else {}
-    gene_symbol = gene_info.get("geneSymbol") or gene_info.get("geneSymbolUpper") or "GENE"
-    gencode_id = gene_info.get("gencodeId") or ""
-    gene_desc = gene_info.get("description", "Human Gene Locus")
-    gene_type = gene_info.get("geneType", "protein_coding")
-    chrom = gene_info.get("chromosome", "chr1")
-    start_pos = gene_info.get("start", 0)
-    end_pos = gene_info.get("end", 0)
-    strand = gene_info.get("strand", "+")
+    if not isinstance(gene_records, list):
+        raise ValueError(f"Gene records must be a list, got {type(gene_records).__name__}")
+    gene_info = gene_records[0] if gene_records else {}
+    if not isinstance(gene_info, dict):
+        raise ValueError(f"Expected dict gene record, got {type(gene_info).__name__}")
 
-    # 2. Parse expression
-    expr_records = expression_data.get("data", []) if isinstance(expression_data, dict) else expression_data
-    raw_by_tissue = {}
-    for r in expr_records:
-        tid = r.get("tissueSiteDetailId")
-        if tid:
-            raw_by_tissue[tid] = float(r.get("median", 0.0))
+    gene_symbol = str(gene_info.get("geneSymbol") or gene_info.get("geneSymbolUpper") or "GENE")
+    gencode_id = str(gene_info.get("gencodeId") or "")
+    gene_desc = str(gene_info.get("description") or "Human Gene Locus")
+    gene_type = str(gene_info.get("geneType") or "protein_coding")
+    chrom = str(gene_info.get("chromosome") or "chr1")
+    raw_start = gene_info.get("start")
+    raw_end = gene_info.get("end")
+    start_pos = 0 if raw_start is None else int(raw_start)
+    end_pos = 0 if raw_end is None else int(raw_end)
+    strand = str(gene_info.get("strand") or "+")
+
+    # 2. Parse expression via unified analytics engine
+    if isinstance(expression_data, dict):
+        expr_records = expression_data.get("data", [])
+        requested_tissues = expression_data.get("requested_tissues")
+    else:
+        expr_records = expression_data
+        requested_tissues = None
+
+    expr_summary = visualize_expression.process_expression_data(
+        expr_records,
+        ontology,
+        gene_symbol=gene_symbol,
+        gencode_id=gencode_id,
+        requested_tissues=requested_tissues,
+    )
+    expr_metrics = expr_summary["metrics"]
+    max_tpm_val = expr_metrics["max_tpm"]
 
     enriched_tissues = []
-    tau_vals = []
-    for tid, meta in ontology.items():
-        val = raw_by_tissue.get(tid, 0.0)
-        tau_vals.append(val)
-        log2_val = round(math.log2(val + 1.0), 4)
-        organ_sys = meta.get("organ_system", "Other")
+    for item in expr_summary["expression"]:
+        organ_sys = item["organ_system"]
         sem_col = semantic_color_for_organ(organ_sys)
-        enriched_tissues.append({
-            "tissue_id": tid,
-            "tissue_name": meta.get("name", tid.replace("_", " ")),
-            "organ_system": organ_sys,
-            "uberon_id": meta.get("uberon_id", ""),
-            "color": sem_col,
-            "ontology_color": meta.get("color", sem_col),
-            "median_tpm": round(val, 4),
-            "log2_tpm": log2_val
-        })
-
-    for tid, val in raw_by_tissue.items():
-        if tid not in ontology:
-            tau_vals.append(val)
-            enriched_tissues.append({
-                "tissue_id": tid,
-                "tissue_name": tid.replace("_", " "),
-                "organ_system": "Other",
-                "uberon_id": "",
-                "color": PALETTE_TEAL,
-                "ontology_color": PALETTE_TEAL,
-                "median_tpm": round(val, 4),
-                "log2_tpm": round(math.log2(val + 1.0), 4)
-            })
-
-    enriched_tissues.sort(key=lambda x: (-x["median_tpm"], x["tissue_name"]))
-    max_tpm_val = enriched_tissues[0]["median_tpm"] if enriched_tissues else 0.0
-    for rank_idx, item in enumerate(enriched_tissues, start=1):
-        item["rank"] = rank_idx
         ratio = (item["median_tpm"] / max_tpm_val) if max_tpm_val > 0 else 0.0
         if ratio >= 0.65:
-            item["semantic_role"] = "peak"
-            item["semantic_color"] = PALETTE_ROSE
+            sem_role, role_col = "peak", PALETTE_ROSE
         elif ratio >= 0.25:
-            item["semantic_role"] = "elevated"
-            item["semantic_color"] = PALETTE_INDIGO
+            sem_role, role_col = "elevated", PALETTE_INDIGO
         elif ratio >= 0.10:
-            item["semantic_role"] = "intermediate"
-            item["semantic_color"] = PALETTE_AMBER
+            sem_role, role_col = "intermediate", PALETTE_AMBER
         elif item["median_tpm"] >= 0.1:
-            item["semantic_role"] = "nominal"
-            item["semantic_color"] = PALETTE_TEAL
+            sem_role, role_col = "nominal", PALETTE_TEAL
         else:
-            item["semantic_role"] = "baseline"
-            item["semantic_color"] = PALETTE_EMERALD
+            sem_role, role_col = "baseline", PALETTE_EMERALD
 
-    tau_score = calculate_tau(tau_vals)
-    tau_category = classify_tau(tau_score)
-    dynamic_ratio = calculate_dynamic_ratio(tau_vals)
-    max_tpm = enriched_tissues[0]["median_tpm"] if enriched_tissues else 0.0
-    top_tissue = enriched_tissues[0]["tissue_name"] if enriched_tissues else "None"
-    active_tissues = sum(1 for v in tau_vals if v >= 0.1)
-
-    # 3. Organ systems aggregation
-    organs_map = {}
-    for item in enriched_tissues:
-        os_name = item["organ_system"]
-        if os_name not in organs_map:
-            organs_map[os_name] = {
-                "values": [],
-                "tissues": [],
-                "color": semantic_color_for_organ(os_name)
-            }
-        organs_map[os_name]["values"].append(item["median_tpm"])
-        organs_map[os_name]["tissues"].append(item["tissue_name"])
-
-    organ_systems = []
-    for os_name, info in organs_map.items():
-        s_vals = sorted(info["values"])
-        n = len(s_vals)
-        med = s_vals[n // 2] if n % 2 == 1 else (s_vals[n // 2 - 1] + s_vals[n // 2]) / 2.0
-        mean_val = sum(s_vals) / n if n > 0 else 0.0
-        organ_systems.append({
-            "name": os_name,
-            "median_tpm": round(med, 4),
-            "mean_tpm": round(mean_val, 4),
-            "max_tpm": round(max(s_vals), 4),
-            "min_tpm": round(min(s_vals), 4),
-            "tissue_count": n,
-            "tissues": info["tissues"],
-            "color": info["color"]
+        enriched_tissues.append({
+            **item,
+            "color": sem_col,
+            "ontology_color": item.get("color", sem_col),
+            "semantic_role": sem_role,
+            "semantic_color": role_col,
         })
-    organ_systems.sort(key=lambda x: -x["median_tpm"])
 
-    # 4. Parse eQTLs
-    raw_eqtls = []
-    if eqtl_data:
-        raw_eqtls.extend(eqtl_data.get("data", []) if isinstance(eqtl_data, dict) else eqtl_data)
-    if region_eqtl_data:
-        raw_eqtls.extend(region_eqtl_data.get("data", []) if isinstance(region_eqtl_data, dict) else region_eqtl_data)
-
-    parsed_eqtls = []
-    eqtl_by_tissue = {}
-    for r in raw_eqtls:
-        vid = r.get("variantId", "")
-        parts = vid.split("_")
-        chrom_v = parts[0] if len(parts) >= 4 else chrom
-        try:
-            pos_v = int(parts[1]) if len(parts) >= 4 else start_pos
-        except ValueError:
-            pos_v = start_pos
-
-        p_val = float(r.get("pValue", 1.0))
-        neg_log10 = 300.0 if p_val <= 0.0 else round(-math.log10(min(p_val, 1.0)), 4)
-        nes = float(r.get("nes", 0.0))
-        tid = r.get("tissueSiteDetailId", "")
-        meta = ontology.get(tid, {})
-        organ_sys = meta.get("organ_system", "Other")
-        tss_dist = r.get("tssDistance")
-        if tss_dist is None:
-            tss_dist = int(pos_v - start_pos) if start_pos else 0
-
-        item = {
-            "variant_id": vid,
-            "rs_id": r.get("snpId") or r.get("rsId") or vid,
-            "chromosome": chrom_v,
-            "position": pos_v,
-            "tissue_id": tid,
-            "tissue_name": meta.get("name", tid.replace("_", " ")),
-            "tissue_color": semantic_color_for_organ(organ_sys),
-            "organ_system": organ_sys,
-            "p_value": p_val,
-            "neg_log10_p_value": neg_log10,
-            "nes": round(nes, 4),
-            "effect_direction": "positive" if nes > 0 else "negative",
-            "tss_distance": int(tss_dist),
-            "maf": round(float(r.get("maf", 0.0)), 4),
-            "is_lead": False
+    # 3. Organ systems aggregation (directly from unified engine with semantic palette)
+    organ_systems = [
+        {
+            "name": os_item["name"],
+            "median_tpm": os_item["median_tpm"],
+            "mean_tpm": os_item["mean_tpm"],
+            "max_tpm": os_item["max_tpm"],
+            "min_tpm": os_item["min_tpm"],
+            "tissue_count": os_item["tissue_count"],
+            "tissues": os_item["tissues"],
+            "color": semantic_color_for_organ(os_item["name"]),
         }
-        parsed_eqtls.append(item)
-        if tid not in eqtl_by_tissue:
-            eqtl_by_tissue[tid] = []
-        eqtl_by_tissue[tid].append(item)
+        for os_item in expr_summary["organ_systems"]
+    ]
 
-    for tid, recs in eqtl_by_tissue.items():
-        if recs:
-            best = min(recs, key=lambda x: (x["p_value"], -abs(x["nes"])))
-            best["is_lead"] = True
+    # 4. Parse eQTLs via unified analytics engine
+    raw_eqtls = []
+    for source in (eqtl_data, region_eqtl_data):
+        if source is None:
+            continue
+        recs = source.get("data", []) if isinstance(source, dict) else source
+        if not isinstance(recs, list):
+            raise ValueError(f"eQTL records must be a list, got {type(recs).__name__}")
+        raw_eqtls.extend(recs)
 
-    parsed_eqtls.sort(key=lambda x: x["p_value"])
+    eqtl_summary = visualize_eqtl.process_eqtl_data(
+        raw_eqtls,
+        ontology,
+        default_chrom=chrom,
+        default_start=start_pos,
+    )
+    parsed_eqtls = [
+        {**rec, "tissue_color": semantic_color_for_organ(rec["organ_system"])}
+        for rec in eqtl_summary["records"]
+    ]
+
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     host_theme = detect_host_system_theme()
-    lead_count = sum(1 for e in parsed_eqtls if e["is_lead"])
+    tau_score = expr_metrics["tau_index"]
+    lead_count = eqtl_summary["lead_variant_count"]
     lead_top = parsed_eqtls[0]["rs_id"] if parsed_eqtls else "None"
 
     return {
@@ -357,12 +273,12 @@ def assemble_dashboard_payload(
         },
         "metrics": {
             "tau_index": tau_score,
-            "specificity_category": tau_category,
-            "dynamic_ratio": dynamic_ratio,
-            "max_tpm": max_tpm,
-            "top_tissue": top_tissue,
-            "active_tissue_count": active_tissues,
-            "total_tissues": len(enriched_tissues),
+            "specificity_category": expr_metrics["specificity_category"],
+            "dynamic_ratio": expr_metrics["dynamic_ratio"],
+            "max_tpm": max_tpm_val,
+            "top_tissue": expr_metrics["top_tissue"],
+            "active_tissue_count": expr_metrics["active_tissue_count"],
+            "total_tissues": expr_metrics["total_tissues"],
             "total_eqtls": len(parsed_eqtls),
             "lead_eqtl_count": lead_count,
             "top_lead_variant": lead_top
@@ -387,7 +303,14 @@ def assemble_dashboard_payload(
 
 def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
     """Construct complete self-contained HTML dashboard strictly adhering to DESIGN.md."""
-    json_island = json.dumps(payload)
+    json_island = (
+        json.dumps(payload, allow_nan=False)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
     gene_symbol = payload["metadata"]["gene_symbol"]
     gencode_id = payload["metadata"]["gencode_id"]
     page_title = title or f"GTEx Expression & eQTL Atlas - {gene_symbol}"
@@ -1079,7 +1002,7 @@ __JSON_ISLAND__
           <button id="physics-reset-btn" type="button" class="ctrl-btn ctrl-active" onclick="resetPhysicsNetwork()">Reset Network</button>
         </div>
       </div>
-      <div style="position: relative; overflow: hidden;">
+      <div id="physics-stage" style="position: relative; overflow: hidden;">
         <svg id="physics-viewport" viewBox="0 0 1000 580" width="1000" height="580"></svg>
         <div id="physics-tooltip" class="floating-tooltip hidden"></div>
       </div>
@@ -1220,6 +1143,15 @@ __JSON_ISLAND__
   <!-- APPLICATION LOGIC, THEME ENGINE, 2D SVG CHARTS, 3D WEBGL/SOFTWARE ENGINE & SSE LIVE SYNC -->
   <script>
     let gtexData = JSON.parse(document.getElementById("gtex-dashboard-data").textContent);
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     // Semantic Data Visualization Palette (DESIGN.md Section 5)
     const PALETTE = {
@@ -1474,6 +1406,10 @@ __JSON_ISLAND__
       const container = document.getElementById("expression-chart-container");
       if (!container) return;
       const items = [...(gtexData.expression || [])];
+      if (items.length === 0) {
+        container.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No median tissue expression records available for this query.</div>';
+        return;
+      }
 
       if (currentSort === "value") {
         items.sort((a, b) => b.median_tpm - a.median_tpm || a.tissue_name.localeCompare(b.tissue_name));
@@ -1523,12 +1459,13 @@ __JSON_ISLAND__
         const y = topMargin + idx * (barHeight + gap);
         const val = currentScale === "linear" ? item.median_tpm : item.log2_tpm;
         const w = Math.max(2, (val / maxVal) * plotWidth);
-        const barColor = semanticColorForTissue(item, maxTpm);
-        const label = item.tissue_name.length > 34 ? item.tissue_name.substring(0, 32) + "..." : item.tissue_name;
+        const barColor = escapeHtml(semanticColorForTissue(item, maxTpm));
+        const rawLabel = String(item.tissue_name || "");
+        const label = escapeHtml(rawLabel.length > 34 ? rawLabel.substring(0, 32) + "..." : rawLabel);
 
         svg += '<text x="' + (leftMargin - 10) + '" y="' + (y + barHeight / 2) + '" class="t-label">' + label + '</text>';
-        svg += '<rect x="' + leftMargin + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + barHeight + '" fill="' + barColor + '" rx="2" data-tissue="' + item.tissue_id + '">' +
-               '<title>' + item.tissue_name + ' (' + item.organ_system + '): ' + item.median_tpm + ' TPM | log2: ' + item.log2_tpm + '</title>' +
+        svg += '<rect x="' + leftMargin + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + barHeight + '" fill="' + barColor + '" rx="2" data-tissue="' + escapeHtml(item.tissue_id) + '">' +
+               '<title>' + escapeHtml(item.tissue_name) + ' (' + escapeHtml(item.organ_system) + '): ' + escapeHtml(item.median_tpm) + ' TPM | log2: ' + escapeHtml(item.log2_tpm) + '</title>' +
                '</rect>';
         svg += '<text x="' + (leftMargin + w + 8) + '" y="' + (y + barHeight / 2) + '" class="t-val">' + val.toFixed(2) + '</text>';
       });
@@ -1554,6 +1491,8 @@ __JSON_ISLAND__
     let isPanningViewport = false;
     let panStartClientX = 0;
     let panStartClientY = 0;
+    let panOriginX = 0;
+    let panOriginY = 0;
     const VIEWPORT_W = 1000;
     const VIEWPORT_H = 580;
 
@@ -1561,11 +1500,13 @@ __JSON_ISLAND__
       const select = document.getElementById("physics-organ-filter");
       if (!select) return;
       const currentVal = select.value || "ALL";
-      select.innerHTML = '<option value="ALL">All 9 Organ Systems</option>';
-      (gtexData.organ_systems || []).forEach(os => {
+      const systems = gtexData.organ_systems || [];
+      let opts = '<option value="ALL">All ' + systems.length + ' Organ Systems</option>';
+      systems.forEach(os => {
         const selAttr = os.name === currentVal ? ' selected' : '';
-        select.innerHTML += '<option value="' + os.name + '"' + selAttr + '>' + os.name + ' (' + os.tissue_count + ')</option>';
+        opts += '<option value="' + escapeHtml(os.name) + '"' + selAttr + '>' + escapeHtml(os.name) + ' (' + escapeHtml(os.tissue_count) + ')</option>';
       });
+      select.innerHTML = opts;
     }
 
     function initPhysicsNetwork() {
@@ -1813,17 +1754,17 @@ __JSON_ISLAND__
         if (n.type === "hub") {
           const strokeCol = tokens.textPrimary;
           out += '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
-                 '" fill="' + n.color + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="2" data-node-id="' + n.id + '" />';
+                 '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="2" data-node-id="' + escapeHtml(n.id) + '" />';
           out += '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 13).toFixed(1) +
-                 '" text-anchor="middle" font-family="var(--font-sans)" font-size="10" font-weight="600" fill="' + tokens.textPrimary + '" opacity="' + alpha + '">' + n.name + '</text>';
+                 '" text-anchor="middle" font-family="var(--font-sans)" font-size="10" font-weight="600" fill="' + tokens.textPrimary + '" opacity="' + alpha + '">' + escapeHtml(n.name) + '</text>';
         } else {
           const strokeCol = tokens.bgCard;
           const sw = (n === hoveredNode || n === draggedNode) ? 2.5 : 1.2;
           out += '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
-                 '" fill="' + n.color + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="' + sw + '" data-node-id="' + n.id + '" />';
+                 '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="' + sw + '" data-node-id="' + escapeHtml(n.id) + '" />';
           if (n.rank <= 6 && !isDimmed) {
             out += '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 11).toFixed(1) +
-                   '" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="' + tokens.textSecondary + '">' + n.name.substring(0, 18) + '</text>';
+                   '" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="' + tokens.textSecondary + '">' + escapeHtml(String(n.name || "").substring(0, 18)) + '</text>';
           }
         }
       });
@@ -1881,8 +1822,10 @@ __JSON_ISLAND__
         hit.vy = 0;
       } else {
         isPanningViewport = true;
-        panStartClientX = evt.clientX - physicsPanX;
-        panStartClientY = evt.clientY - physicsPanY;
+        panStartClientX = evt.clientX;
+        panStartClientY = evt.clientY;
+        panOriginX = physicsPanX;
+        panOriginY = physicsPanY;
       }
     }
 
@@ -1896,31 +1839,36 @@ __JSON_ISLAND__
         draggedNode.vy = 0;
         if (!physicsRunning) drawPhysics();
       } else if (isPanningViewport) {
-        physicsPanX = evt.clientX - panStartClientX;
-        physicsPanY = evt.clientY - panStartClientY;
+        const viewport = document.getElementById("physics-viewport");
+        const rect = viewport ? viewport.getBoundingClientRect() : { width: VIEWPORT_W, height: VIEWPORT_H };
+        const scaleX = VIEWPORT_W / (rect.width || VIEWPORT_W);
+        const scaleY = VIEWPORT_H / (rect.height || VIEWPORT_H);
+        physicsPanX = panOriginX + (evt.clientX - panStartClientX) * scaleX;
+        physicsPanY = panOriginY + (evt.clientY - panStartClientY) * scaleY;
         drawPhysics();
       } else {
         const hit = findNodeAt(pos.x, pos.y);
         hoveredNode = hit;
         const tooltip = document.getElementById("physics-tooltip");
-        const sec = document.getElementById("tab-content-physics");
-        if (hit && tooltip && sec) {
-          const secRect = sec.getBoundingClientRect();
+        const stage = document.getElementById("physics-stage") || document.getElementById("tab-content-physics");
+        if (hit && tooltip && stage) {
+          const stageRect = stage.getBoundingClientRect();
           tooltip.classList.remove("hidden");
-          tooltip.style.left = Math.min(secRect.width - 230, Math.max(12, pos.clientX - secRect.left + 14)) + "px";
-          tooltip.style.top = Math.max(12, pos.clientY - secRect.top - 10) + "px";
+          tooltip.style.left = Math.min(stageRect.width - 230, Math.max(12, pos.clientX - stageRect.left + 14)) + "px";
+          tooltip.style.top = Math.max(12, pos.clientY - stageRect.top - 10) + "px";
 
           if (hit.type === "hub") {
             tooltip.innerHTML =
-              '<div style="font-weight: 600; color: ' + hit.color + '; margin-bottom: 4px;">' + hit.name + ' (Organ Hub)</div>' +
-              '<div class="font-mono">System Median: <strong>' + hit.median_tpm + ' TPM</strong></div>' +
-              '<div class="font-mono">Connected Sites: <strong>' + hit.tissue_count + '</strong></div>';
+              '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + ' (Organ Hub)</div>' +
+              '<div class="font-mono">System Median: <strong>' + escapeHtml(hit.median_tpm) + ' TPM</strong></div>' +
+              '<div class="font-mono">Connected Sites: <strong>' + escapeHtml(hit.tissue_count) + '</strong></div>';
           } else {
+            const totalSites = (gtexData.expression || []).length;
             tooltip.innerHTML =
-              '<div style="font-weight: 600; color: ' + hit.color + '; margin-bottom: 4px;">' + hit.name + '</div>' +
-              '<div>System: <strong>' + hit.organ_system + '</strong></div>' +
-              '<div class="font-mono">Median: <strong class="text-teal">' + hit.median_tpm + ' TPM</strong> (log2: ' + hit.log2_tpm + ')</div>' +
-              '<div class="font-mono">Atlas Rank: <strong>#' + hit.rank + ' / 54</strong></div>';
+              '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + '</div>' +
+              '<div>System: <strong>' + escapeHtml(hit.organ_system) + '</strong></div>' +
+              '<div class="font-mono">Median: <strong class="text-teal">' + escapeHtml(hit.median_tpm) + ' TPM</strong> (log2: ' + escapeHtml(hit.log2_tpm) + ')</div>' +
+              '<div class="font-mono">Atlas Rank: <strong>#' + escapeHtml(hit.rank) + ' / ' + totalSites + '</strong></div>';
           }
         } else if (tooltip) {
           tooltip.classList.add("hidden");
@@ -2038,7 +1986,7 @@ __JSON_ISLAND__
         const vy = -(65 + pNorm * 95) * (e.nes >= 0 ? 1 : -1) * 0.75;
         const vz = Math.sin(azimuth) * (55 + pNorm * 65);
         const col = e.is_lead
-          ? (e.nes >= 0 ? PALETTE.emerald : PALETTE.rose)
+          ? (e.nes > 0 ? PALETTE.emerald : (e.nes < 0 ? PALETTE.rose : PALETTE.teal))
           : (Math.abs(e.tss_distance) > 1000 ? PALETTE.amber : PALETTE.indigo);
 
         const nodeIdx = structuralNodes.length;
@@ -2093,11 +2041,14 @@ __JSON_ISLAND__
       const summaryEl = document.getElementById("structural-locus-summary");
       if (summaryEl) {
         summaryEl.innerHTML =
-          '<div>Locus: <strong>' + (meta.chromosome || "chr6") + ':' + (meta.start || 0) + '-' + (meta.end || 0) + ' (' + (meta.strand || "+") + ')</strong></div>' +
+          '<div>Locus: <strong>' + escapeHtml(meta.chromosome || "chr6") + ':' + escapeHtml(meta.start || 0) + '-' + escapeHtml(meta.end || 0) + ' (' + escapeHtml(meta.strand || "+") + ')</strong></div>' +
           '<div>3D Nodes: <strong>' + structuralNodes.length + '</strong> (24 Backbone, ' + eqtls.length + ' cis-eQTLs, ' + organs.length + ' Organ Anchors)</div>' +
           '<div>Structural Bonds: <strong>' + structuralBonds.length + '</strong></div>';
       }
     }
+
+    let structuralGlCanvas = null;
+    let structuralGlState = null;
 
     function detectWebGLSupport() {
       try {
@@ -2107,6 +2058,133 @@ __JSON_ISLAND__
       } catch (e) {
         return false;
       }
+    }
+
+    function ensureStructuralWebGL(w, h) {
+      if (structuralGlState && structuralGlCanvas) {
+        if (structuralGlCanvas.width !== w || structuralGlCanvas.height !== h) {
+          structuralGlCanvas.width = w;
+          structuralGlCanvas.height = h;
+        }
+        return structuralGlState;
+      }
+      try {
+        const glCanvas = document.createElement("canvas");
+        glCanvas.width = w;
+        glCanvas.height = h;
+        const gl = glCanvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true }) ||
+                   glCanvas.getContext("experimental-webgl", { antialias: true, preserveDrawingBuffer: true });
+        if (!gl) return null;
+
+        const vsSrc =
+          "attribute vec3 aPos; attribute vec3 aColor; attribute float aSize; varying vec3 vColor;" +
+          "void main() { gl_Position = vec4(aPos, 1.0); gl_PointSize = aSize; vColor = aColor; }";
+        const fsSrc =
+          "precision mediump float; uniform float uPointMode; uniform float uAlpha; varying vec3 vColor;" +
+          "void main() { if (uPointMode > 0.5) { vec2 d = gl_PointCoord - vec2(0.5, 0.5); if (dot(d, d) > 0.25) discard; } gl_FragColor = vec4(vColor, uAlpha); }";
+
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+          return sh;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+
+        structuralGlCanvas = glCanvas;
+        structuralGlState = {
+          gl: gl,
+          prog: prog,
+          buf: gl.createBuffer(),
+          aPos: gl.getAttribLocation(prog, "aPos"),
+          aColor: gl.getAttribLocation(prog, "aColor"),
+          aSize: gl.getAttribLocation(prog, "aSize"),
+          uPointMode: gl.getUniformLocation(prog, "uPointMode"),
+          uAlpha: gl.getUniformLocation(prog, "uAlpha")
+        };
+        return structuralGlState;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function renderStructuralWebGL(w, h, tokens) {
+      const st = ensureStructuralWebGL(w, h);
+      if (!st) return false;
+      const gl = st.gl;
+      const bg = hexToRgb(tokens.bgCard);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(bg.r / 255, bg.g / 255, bg.b / 255, 1.0);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      gl.useProgram(st.prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, st.buf);
+
+      const stride = 7 * 4;
+      const toNdcX = (sx) => (sx / w) * 2.0 - 1.0;
+      const toNdcY = (sy) => 1.0 - (sy / h) * 2.0;
+      const toNdcZ = (z) => Math.max(-0.99, Math.min(0.99, z / 600.0));
+
+      const bindAttribs = () => {
+        gl.enableVertexAttribArray(st.aPos);
+        gl.vertexAttribPointer(st.aPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(st.aColor);
+        gl.vertexAttribPointer(st.aColor, 3, gl.FLOAT, false, stride, 3 * 4);
+        gl.enableVertexAttribArray(st.aSize);
+        gl.vertexAttribPointer(st.aSize, 1, gl.FLOAT, false, stride, 6 * 4);
+      };
+
+      // Draw structural bonds as WebGL LINES
+      const lineVerts = [];
+      structuralBonds.forEach(b => {
+        const pa = structuralProjectedPoints[b.a];
+        const pb = structuralProjectedPoints[b.b];
+        if (!pa || !pb) return;
+        const rgb = hexToRgb(b.color);
+        lineVerts.push(
+          toNdcX(pa.sx), toNdcY(pa.sy), toNdcZ(pa.z), rgb.r / 255, rgb.g / 255, rgb.b / 255, 1.0,
+          toNdcX(pb.sx), toNdcY(pb.sy), toNdcZ(pb.z), rgb.r / 255, rgb.g / 255, rgb.b / 255, 1.0
+        );
+      });
+      if (lineVerts.length > 0) {
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineVerts), gl.DYNAMIC_DRAW);
+        bindAttribs();
+        gl.uniform1f(st.uPointMode, 0.0);
+        gl.uniform1f(st.uAlpha, isDarkMode ? 0.45 : 0.52);
+        gl.drawArrays(gl.LINES, 0, lineVerts.length / 7);
+      }
+
+      // Draw nodes as WebGL circular POINTS
+      const pointVerts = [];
+      structuralProjectedPoints.forEach(item => {
+        const rgb = hexToRgb(item.node.color);
+        pointVerts.push(
+          toNdcX(item.sx), toNdcY(item.sy), toNdcZ(item.z),
+          rgb.r / 255, rgb.g / 255, rgb.b / 255,
+          Math.max(5.0, item.r * 2.0)
+        );
+      });
+      if (pointVerts.length > 0) {
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pointVerts), gl.DYNAMIC_DRAW);
+        bindAttribs();
+        gl.uniform1f(st.uPointMode, 1.0);
+        gl.uniform1f(st.uAlpha, 1.0);
+        gl.drawArrays(gl.POINTS, 0, pointVerts.length / 7);
+      }
+      return true;
     }
 
     function initStructural3D() {
@@ -2173,7 +2251,7 @@ __JSON_ISLAND__
     }
 
     function toggleStructuralProjectionMode() {
-      structuralUseWebGL = !structuralUseWebGL;
+      structuralUseWebGL = structuralWebGLAvailable ? !structuralUseWebGL : false;
       updateStructuralRendererBadge();
       drawStructural3D();
     }
@@ -2238,24 +2316,6 @@ __JSON_ISLAND__
       const w = canvas.width;
       const h = canvas.height;
 
-      // Clear with solid surface token (uncluttered viewport per DESIGN.md)
-      ctx.fillStyle = tokens.bgCard;
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle coordinate reference axes
-      ctx.strokeStyle = tokens.gridLine;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(24, h - 24);
-      ctx.lineTo(94, h - 24);
-      ctx.moveTo(24, h - 24);
-      ctx.lineTo(24, h - 94);
-      ctx.stroke();
-
-      ctx.fillStyle = tokens.textSecondary;
-      ctx.font = "10px 'IBM Plex Mono', monospace";
-      ctx.fillText("3D LOCUS CONFORMATION | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
-
       structuralProjectedPoints = structuralNodes.map((n, idx) => {
         const proj = project3DPoint(n, w, h);
         return {
@@ -2268,32 +2328,64 @@ __JSON_ISLAND__
         };
       });
 
-      // Draw structural bonds
-      structuralBonds.forEach(b => {
-        const pa = structuralProjectedPoints[b.a];
-        const pb = structuralProjectedPoints[b.b];
-        if (!pa || !pb) return;
-        const rgb = hexToRgb(b.color);
-        ctx.strokeStyle = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + (isDarkMode ? 0.42 : 0.48) + ")";
-        ctx.lineWidth = b.width;
-        ctx.beginPath();
-        ctx.moveTo(pa.sx, pa.sy);
-        ctx.lineTo(pb.sx, pb.sy);
-        ctx.stroke();
-      });
+      let renderedWithWebGL = false;
+      if (structuralUseWebGL && structuralWebGLAvailable) {
+        renderedWithWebGL = renderStructuralWebGL(w, h, tokens);
+        if (renderedWithWebGL && structuralGlCanvas && typeof ctx.drawImage === "function") {
+          ctx.drawImage(structuralGlCanvas, 0, 0, w, h);
+        } else {
+          renderedWithWebGL = false;
+        }
+      }
 
-      // Depth-sort nodes back-to-front with screen-space label collision culling
+      if (!renderedWithWebGL) {
+        // Deterministic 2D software 3D projection fallback
+        ctx.fillStyle = tokens.bgCard;
+        ctx.fillRect(0, 0, w, h);
+
+        structuralBonds.forEach(b => {
+          const pa = structuralProjectedPoints[b.a];
+          const pb = structuralProjectedPoints[b.b];
+          if (!pa || !pb) return;
+          const rgb = hexToRgb(b.color);
+          ctx.strokeStyle = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + (isDarkMode ? 0.42 : 0.48) + ")";
+          ctx.lineWidth = b.width;
+          ctx.beginPath();
+          ctx.moveTo(pa.sx, pa.sy);
+          ctx.lineTo(pb.sx, pb.sy);
+          ctx.stroke();
+        });
+      }
+
+      // Subtle coordinate reference axes HUD
+      ctx.strokeStyle = tokens.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(24, h - 24);
+      ctx.lineTo(94, h - 24);
+      ctx.moveTo(24, h - 24);
+      ctx.lineTo(24, h - 94);
+      ctx.stroke();
+
+      ctx.fillStyle = tokens.textSecondary;
+      ctx.font = "10px 'IBM Plex Mono', monospace";
+      const modeTag = renderedWithWebGL ? "WEBGL" : "SOFTWARE_3D";
+      ctx.fillText("3D LOCUS CONFORMATION | " + modeTag + " | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
+
+      // Depth-sort nodes back-to-front for 2D fallback & screen-space label collision culling
       const sorted = [...structuralProjectedPoints].sort((a, b) => b.z - a.z);
       const placedLabels = [];
       sorted.forEach(item => {
         const n = item.node;
-        ctx.beginPath();
-        ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
-        ctx.fillStyle = n.color;
-        ctx.fill();
-        ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
-        ctx.strokeStyle = tokens.textPrimary;
-        ctx.stroke();
+        if (!renderedWithWebGL) {
+          ctx.beginPath();
+          ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
+          ctx.fillStyle = n.color;
+          ctx.fill();
+          ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
+          ctx.strokeStyle = tokens.textPrimary;
+          ctx.stroke();
+        }
 
         if (n.kind === "tss" || n.isLead || n.kind === "organ") {
           const lx = item.sx + item.r + 5;
@@ -2337,13 +2429,13 @@ __JSON_ISLAND__
           tooltip.style.left = Math.min(rect.width - 220, Math.max(10, evt.clientX - rect.left + 14)) + "px";
           tooltip.style.top = Math.max(10, evt.clientY - rect.top - 10) + "px";
           tooltip.innerHTML =
-            '<div style="font-weight: 600; color: ' + hit.node.color + ';">' + hit.node.label + '</div>' +
-            '<div class="font-mono">' + hit.node.detail + '</div>';
+            '<div style="font-weight: 600; color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</div>' +
+            '<div class="font-mono">' + escapeHtml(hit.node.detail) + '</div>';
         }
         if (readout) {
           readout.innerHTML =
-            '<strong style="color: ' + hit.node.color + ';">' + hit.node.label + '</strong><br>' +
-            hit.node.detail;
+            '<strong style="color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</strong><br>' +
+            escapeHtml(hit.node.detail);
         }
       } else if (tooltip) {
         tooltip.classList.add("hidden");
@@ -2372,47 +2464,51 @@ __JSON_ISLAND__
       const tokens = activeThemeTokens();
 
       if (heatmapWrap) {
-        const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
-        const maxPeak = Math.max(...systems.map(s => s.max_tpm || s.median_tpm), 1.0);
-        const cellW = 210;
-        const rowH = 26;
-        const leftW = 240;
-        const svgW = leftW + cellW * 3 + 30;
-        const svgH = 36 + systems.length * (rowH + 4);
+        if (systems.length === 0) {
+          heatmapWrap.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No organ system expression breakdown available for this query.</div>';
+        } else {
+          const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
+          const maxPeak = Math.max(...systems.map(s => s.max_tpm || s.median_tpm), 1.0);
+          const cellW = 210;
+          const rowH = 26;
+          const leftW = 240;
+          const svgW = leftW + cellW * 3 + 30;
+          const svgH = 36 + systems.length * (rowH + 4);
 
-        let hSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width: 100%; height: auto; display: block; background: transparent;">';
-        const cols = ["System Median TPM", "Peak Tissue TPM", "Tissue Coverage"];
-        cols.forEach((cName, ci) => {
-          hSvg += '<text x="' + (leftW + ci * cellW + (cellW - 8) / 2) + '" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">' + cName + '</text>';
-        });
-
-        systems.forEach((s, ri) => {
-          const y = 30 + ri * (rowH + 4);
-          const nMed = s.median_tpm / maxMed;
-          const nPeak = (s.max_tpm || s.median_tpm) / maxPeak;
-          const nCount = Math.min(1, s.tissue_count / 13);
-
-          const cMed = heatmapGradientColor(nMed);
-          const cPeak = heatmapGradientColor(nPeak);
-          const cCount = heatmapGradientColor(nCount);
-
-          hSvg += '<text x="' + (leftW - 14) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" font-family="var(--font-sans)" font-size="11" font-weight="500" fill="' + tokens.textPrimary + '">' + s.name + '</text>';
-
-          const vals = [
-            { bg: cMed, norm: nMed, txt: s.median_tpm.toFixed(2) + " TPM" },
-            { bg: cPeak, norm: nPeak, txt: (s.max_tpm || s.median_tpm).toFixed(2) + " TPM" },
-            { bg: cCount, norm: nCount, txt: s.tissue_count + " sites" }
-          ];
-          vals.forEach((cell, ci) => {
-            const cx = leftW + ci * cellW;
-            const txtColor = (!isDarkMode && cell.norm >= 0.28) ? "#FFFFFF" : tokens.textPrimary;
-            hSvg += '<rect x="' + cx + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + rowH + '" rx="4" fill="' + cell.bg + '" stroke="' + tokens.border + '" stroke-width="1" />';
-            hSvg += '<text x="' + (cx + (cellW - 8) / 2) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + txtColor + '">' + cell.txt + '</text>';
+          let hSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width: 100%; height: auto; display: block; background: transparent;">';
+          const cols = ["System Median TPM", "Peak Tissue TPM", "Tissue Coverage"];
+          cols.forEach((cName, ci) => {
+            hSvg += '<text x="' + (leftW + ci * cellW + (cellW - 8) / 2) + '" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">' + cName + '</text>';
           });
-        });
 
-        hSvg += '</svg>';
-        heatmapWrap.innerHTML = hSvg;
+          systems.forEach((s, ri) => {
+            const y = 30 + ri * (rowH + 4);
+            const nMed = s.median_tpm / maxMed;
+            const nPeak = (s.max_tpm || s.median_tpm) / maxPeak;
+            const nCount = Math.min(1, s.tissue_count / 13);
+
+            const cMed = heatmapGradientColor(nMed);
+            const cPeak = heatmapGradientColor(nPeak);
+            const cCount = heatmapGradientColor(nCount);
+
+            hSvg += '<text x="' + (leftW - 14) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" font-family="var(--font-sans)" font-size="11" font-weight="500" fill="' + tokens.textPrimary + '">' + escapeHtml(s.name) + '</text>';
+
+            const vals = [
+              { bg: cMed, norm: nMed, txt: s.median_tpm.toFixed(2) + " TPM" },
+              { bg: cPeak, norm: nPeak, txt: (s.max_tpm || s.median_tpm).toFixed(2) + " TPM" },
+              { bg: cCount, norm: nCount, txt: s.tissue_count + " sites" }
+            ];
+            vals.forEach((cell, ci) => {
+              const cx = leftW + ci * cellW;
+              const txtColor = (!isDarkMode && cell.norm >= 0.28) ? "#FFFFFF" : tokens.textPrimary;
+              hSvg += '<rect x="' + cx + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + rowH + '" rx="4" fill="' + cell.bg + '" stroke="' + tokens.border + '" stroke-width="1" />';
+              hSvg += '<text x="' + (cx + (cellW - 8) / 2) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + txtColor + '">' + escapeHtml(cell.txt) + '</text>';
+            });
+          });
+
+          hSvg += '</svg>';
+          heatmapWrap.innerHTML = hSvg;
+        }
       }
 
       if (grid) {
@@ -2423,15 +2519,15 @@ __JSON_ISLAND__
           const accent = ratio >= 0.65 ? PALETTE.rose : (ratio >= 0.25 ? PALETTE.indigo : (ratio >= 0.1 ? PALETTE.amber : PALETTE.teal));
           const card = document.createElement("div");
           card.className = "bento-cell";
-          const tissueTags = (s.tissues || []).map(t => '<span class="organ-tissue-tag">' + t + '</span>').join("");
+          const tissueTags = (s.tissues || []).map(t => '<span class="organ-tissue-tag">' + escapeHtml(t) + '</span>').join("");
           card.innerHTML =
             '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">' +
-              '<h3 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: ' + accent + ';">' + s.name + '</h3>' +
-              '<span class="status-badge status-nominal">' + s.tissue_count + ' tissues</span>' +
+              '<h3 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: ' + accent + ';">' + escapeHtml(s.name) + '</h3>' +
+              '<span class="status-badge status-nominal">' + escapeHtml(s.tissue_count) + ' tissues</span>' +
             '</div>' +
             '<div style="display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem;">' +
-              '<span class="font-mono" style="font-size: 1.5rem; font-weight: 700;">' + s.median_tpm + '</span>' +
-              '<span class="font-mono text-muted" style="font-size: 0.75rem;">System Median TPM (Peak: ' + (s.max_tpm !== undefined ? s.max_tpm : s.median_tpm) + ')</span>' +
+              '<span class="font-mono" style="font-size: 1.5rem; font-weight: 700;">' + escapeHtml(s.median_tpm) + '</span>' +
+              '<span class="font-mono text-muted" style="font-size: 0.75rem;">System Median TPM (Peak: ' + escapeHtml(s.max_tpm !== undefined ? s.max_tpm : s.median_tpm) + ')</span>' +
             '</div>' +
             '<div class="organ-tag-list">' + tissueTags + '</div>';
           grid.appendChild(card);
@@ -2494,7 +2590,7 @@ __JSON_ISLAND__
       eqtls.forEach(e => {
         const cx = scaleX(e.nes);
         const cy = scaleY(e.neg_log10_p_value);
-        const fillCol = e.nes >= 0 ? PALETTE.emerald : PALETTE.rose;
+        const fillCol = e.nes > 0 ? PALETTE.emerald : (e.nes < 0 ? PALETTE.rose : PALETTE.teal);
         const r = e.is_lead ? 6.0 : 4.2;
         const strokeAttr = e.is_lead
           ? ' stroke="' + PALETTE.indigo + '" stroke-width="2"'
@@ -2508,8 +2604,8 @@ __JSON_ISLAND__
           "Lead: " + e.is_lead
         ].join(String.fromCharCode(10));
 
-        svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fillCol + '"' + strokeAttr + ' data-rsid="' + e.rs_id + '">' +
-               '<title>' + tip + '</title>' +
+        svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fillCol + '"' + strokeAttr + ' data-rsid="' + escapeHtml(e.rs_id) + '">' +
+               '<title>' + escapeHtml(tip) + '</title>' +
                '</circle>';
       });
 
@@ -2548,9 +2644,9 @@ __JSON_ISLAND__
         );
         tbody.innerHTML = filtered.map(t =>
           '<tr>' +
-            '<td class="num text-muted">' + t.rank + '</td>' +
-            '<td><strong>' + t.tissue_name + '</strong></td>' +
-            '<td><span class="status-badge status-nominal">' + t.organ_system + '</span></td>' +
+            '<td class="num text-muted">' + escapeHtml(t.rank) + '</td>' +
+            '<td><strong>' + escapeHtml(t.tissue_name) + '</strong></td>' +
+            '<td><span class="status-badge status-nominal">' + escapeHtml(t.organ_system) + '</span></td>' +
             '<td class="num text-right"><strong class="text-teal">' + t.median_tpm.toFixed(2) + '</strong></td>' +
             '<td class="num text-right text-muted">' + t.log2_tpm.toFixed(2) + '</td>' +
           '</tr>'
@@ -2571,18 +2667,27 @@ __JSON_ISLAND__
           e.tissue_name.toLowerCase().includes(q) ||
           e.variant_id.toLowerCase().includes(q)
         );
-        tbody.innerHTML = filtered.map(e =>
-          '<tr>' +
-            '<td class="num"><strong>' + e.rs_id + '</strong></td>' +
-            '<td>' + e.tissue_name + '</td>' +
-            '<td class="num text-muted">' + e.chromosome + ':' + e.position + '</td>' +
+        tbody.innerHTML = filtered.map(e => {
+          const nesClass = e.nes > 0 ? 'text-emerald' : (e.nes < 0 ? 'text-rose' : 'text-muted');
+          return '<tr>' +
+            '<td class="num"><strong>' + escapeHtml(e.rs_id) + '</strong></td>' +
+            '<td>' + escapeHtml(e.tissue_name) + '</td>' +
+            '<td class="num text-muted">' + escapeHtml(e.chromosome) + ':' + escapeHtml(e.position) + '</td>' +
             '<td class="num text-right">' + e.p_value.toExponential(2) + '</td>' +
             '<td class="num text-right"><strong>' + e.neg_log10_p_value.toFixed(2) + '</strong></td>' +
-            '<td class="num text-right"><strong class="' + (e.nes > 0 ? 'text-emerald' : 'text-rose') + '">' + (e.nes > 0 ? '+' : '') + e.nes.toFixed(3) + '</strong></td>' +
+            '<td class="num text-right"><strong class="' + nesClass + '">' + (e.nes > 0 ? '+' : '') + e.nes.toFixed(3) + '</strong></td>' +
             '<td class="text-center">' + (e.is_lead ? '<span class="status-badge status-indigo">LEAD</span>' : '<span class="font-mono text-muted">NOMINAL</span>') + '</td>' +
-          '</tr>'
-        ).join("");
+          '</tr>';
+        }).join("");
       }
+    }
+
+    function csvCell(v) {
+      let s = String(v ?? "");
+      if (/^[=+\\-@\\t\\r]/.test(s) && !/^-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?$/.test(s)) {
+        s = "'" + s;
+      }
+      return '"' + s.replace(/"/g, '""') + '"';
     }
 
     function exportCSV() {
@@ -2593,12 +2698,12 @@ __JSON_ISLAND__
       if (dataset === "expression") {
         csv = "Rank,Tissue_Site,Organ_System,Median_TPM,Log2_TPM" + NL;
         (gtexData.expression || []).forEach(t => {
-          csv += '"' + t.rank + '","' + t.tissue_name + '","' + t.organ_system + '","' + t.median_tpm + '","' + t.log2_tpm + '"' + NL;
+          csv += [t.rank, t.tissue_name, t.organ_system, t.median_tpm, t.log2_tpm].map(csvCell).join(",") + NL;
         });
       } else {
         csv = "Variant_ID,rsID,Tissue,Chromosome,Position,p_value,neg_log10_p_value,NES,Lead_Variant" + NL;
         (gtexData.eqtls || []).forEach(e => {
-          csv += '"' + e.variant_id + '","' + e.rs_id + '","' + e.tissue_name + '","' + e.chromosome + '","' + e.position + '","' + e.p_value + '","' + e.neg_log10_p_value + '","' + e.nes + '","' + e.is_lead + '"' + NL;
+          csv += [e.variant_id, e.rs_id, e.tissue_name, e.chromosome, e.position, e.p_value, e.neg_log10_p_value, e.nes, e.is_lead].map(csvCell).join(",") + NL;
         });
       }
       window.__lastExportedCSV = csv;
@@ -2611,6 +2716,9 @@ __JSON_ISLAND__
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        if (typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(url);
+        }
       }
       return csv;
     }
@@ -2625,7 +2733,12 @@ __JSON_ISLAND__
       const savedScrollX = typeof window !== "undefined" ? window.scrollX : 0;
       const savedScrollY = typeof window !== "undefined" ? window.scrollY : 0;
 
-      gtexData = Object.assign({}, gtexData, newPayload);
+      gtexData = Object.assign({}, gtexData, newPayload, {
+        metadata: Object.assign({}, gtexData.metadata || {}, newPayload.metadata || {}),
+        metrics: Object.assign({}, gtexData.metrics || {}, newPayload.metrics || {}),
+        validation: Object.assign({}, gtexData.validation || {}, newPayload.validation || {}),
+        citation: Object.assign({}, gtexData.citation || {}, newPayload.citation || {})
+      });
       const dataScript = document.getElementById("gtex-dashboard-data");
       if (dataScript) {
         dataScript.textContent = JSON.stringify(gtexData);
@@ -2642,6 +2755,13 @@ __JSON_ISLAND__
       setText("header-gene-symbol", meta.gene_symbol);
       setText("header-gene-type", meta.gene_type);
       setText("header-tau-badge", metrics.specificity_category);
+      const tauBadge = document.getElementById("header-tau-badge");
+      if (tauBadge && metrics.tau_index !== undefined && metrics.tau_index !== null) {
+        const tv = Number(metrics.tau_index);
+        tauBadge.className = tv >= 0.85
+          ? "status-badge status-critical"
+          : (tv >= 0.50 ? "status-badge status-warning" : "status-badge status-nominal");
+      }
       setText("header-gene-name", meta.gene_name);
       setText("header-gencode-id", meta.gencode_id);
       if (meta.chromosome && meta.start !== undefined && meta.end !== undefined) {
@@ -2652,6 +2772,10 @@ __JSON_ISLAND__
       setText("header-generated-at", meta.generated_at);
 
       setText("kpi-top-tissue", metrics.top_tissue);
+      const topTissueEl = document.getElementById("kpi-top-tissue");
+      if (topTissueEl && metrics.top_tissue !== undefined && metrics.top_tissue !== null) {
+        topTissueEl.setAttribute("title", String(metrics.top_tissue));
+      }
       setText("kpi-top-tissue-sub", "Peak: " + metrics.max_tpm + " TPM");
       setText("kpi-max-tpm", metrics.max_tpm);
       if (metrics.dynamic_ratio !== undefined) {
@@ -2697,7 +2821,8 @@ __JSON_ISLAND__
     function initLiveSSE() {
       if (typeof window === "undefined" || typeof EventSource === "undefined") return;
       if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
-        const sseUrl = document.documentElement.getAttribute("data-sse-url") || "/events";
+        const sseUrl = document.documentElement.getAttribute("data-sse-url");
+        if (!sseUrl) return;
         try {
           const source = new EventSource(sseUrl);
           source.addEventListener("open", () => {
@@ -2731,9 +2856,8 @@ __JSON_ISLAND__
 </body>
 </html>"""
 
-    replacements = {
+    escaped_fields = {
         "__PAGE_TITLE__": page_title,
-        "__JSON_ISLAND__": json_island,
         "__GENE_SYMBOL__": gene_symbol,
         "__GENE_TYPE__": payload["metadata"]["gene_type"],
         "__TAU_CATEGORY__": payload["metrics"]["specificity_category"],
@@ -2756,12 +2880,12 @@ __JSON_ISLAND__
         "__CITATION_TEXT__": payload["citation"]["text"],
         "__DISCLAIMER_TEXT__": payload["citation"]["disclaimer"]
     }
-
-    html_out = tmpl
-    for k, v in replacements.items():
-        html_out = html_out.replace(k, v)
-
-    return html_out
+    replacements = {
+        "__JSON_ISLAND__": json_island,
+        **{k: html.escape(str(v), quote=True) for k, v in escaped_fields.items()},
+    }
+    pattern = re.compile("|".join(re.escape(k) for k in replacements))
+    return pattern.sub(lambda m: replacements[m.group(0)], tmpl)
 
 
 def main():
@@ -2778,19 +2902,27 @@ def main():
     args = parser.parse_args()
 
     try:
-        with open(args.gene_json, "r", encoding="utf-8") as f:
+        gene_path = pathlib.Path(args.gene_json).expanduser()
+        expr_path = pathlib.Path(args.expression_json).expanduser()
+        with open(gene_path, "r", encoding="utf-8-sig") as f:
             gene_data = json.load(f)
-        with open(args.expression_json, "r", encoding="utf-8") as f:
+        with open(expr_path, "r", encoding="utf-8-sig") as f:
             expression_data = json.load(f)
 
         eqtl_data = None
-        if args.eqtl_json and pathlib.Path(args.eqtl_json).exists():
-            with open(args.eqtl_json, "r", encoding="utf-8") as f:
+        if args.eqtl_json is not None:
+            eqtl_path = pathlib.Path(args.eqtl_json).expanduser()
+            if not eqtl_path.is_file():
+                raise FileNotFoundError(f"--eqtl_json file not found: {eqtl_path}")
+            with open(eqtl_path, "r", encoding="utf-8-sig") as f:
                 eqtl_data = json.load(f)
 
         region_eqtl_data = None
-        if args.region_eqtl_json and pathlib.Path(args.region_eqtl_json).exists():
-            with open(args.region_eqtl_json, "r", encoding="utf-8") as f:
+        if args.region_eqtl_json is not None:
+            reg_path = pathlib.Path(args.region_eqtl_json).expanduser()
+            if not reg_path.is_file():
+                raise FileNotFoundError(f"--region_eqtl_json file not found: {reg_path}")
+            with open(reg_path, "r", encoding="utf-8-sig") as f:
                 region_eqtl_data = json.load(f)
 
         ontology = load_ontology()
@@ -2804,7 +2936,7 @@ def main():
 
         html_content = generate_dashboard_html(payload, title=args.title)
 
-        out_path = pathlib.Path(args.output)
+        out_path = pathlib.Path(args.output).expanduser()
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(html_content, encoding="utf-8")
         logger.info("Successfully compiled standalone dashboard to %s", out_path)
