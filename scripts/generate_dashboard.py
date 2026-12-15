@@ -30,6 +30,7 @@ SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import gtex_cli
 import visualize_eqtl
 import visualize_expression
 
@@ -56,103 +57,124 @@ SEMANTIC_ORGAN_PALETTE = {
     "Other": PALETTE_TEAL,
 }
 
+find_workspace_root = gtex_cli.find_workspace_root
 
-def find_workspace_root() -> pathlib.Path:
-    """Locate the workspace root containing .licenses or SKILL_LICENSES.md."""
-    current = pathlib.Path(__file__).resolve().parent
-    for p in [current, current.parent, current.parent.parent, current.parent.parent.parent]:
-        if (p / "SKILL_LICENSES.md").exists() or (p / ".licenses").exists():
-            return p
-    return current.parent if (current.parent / "references").exists() else current.parent.parent
+
+def _detect_darwin_theme() -> str:
+    proc = subprocess.run(
+        ["defaults", "read", "-g", "AppleInterfaceStyle"],
+        capture_output=True,
+        text=True,
+        timeout=1.5,
+        check=False,
+    )
+    if proc.returncode == 0 and "dark" in proc.stdout.strip().lower():
+        return "dark"
+    return "light"
+
+
+def _detect_win32_theme() -> str:
+    import winreg  # type: ignore
+
+    key_path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+        val, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+        return "light" if int(val) == 1 else "dark"
+
+
+def _detect_linux_theme() -> str:
+    gtk_theme = os.environ.get("GTK_THEME", "").lower()
+    if "dark" in gtk_theme:
+        return "dark"
+    if "light" in gtk_theme:
+        return "light"
+
+    for cmd in (
+        ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+        ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"],
+    ):
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1.5, check=False)
+        except FileNotFoundError:
+            break
+        except Exception:
+            continue
+        out = proc.stdout.strip().lower()
+        if proc.returncode != 0 or not out:
+            continue
+        if "dark" in out:
+            return "dark"
+        if "light" in out or "default" in out:
+            return "light"
+
+    kde_cfg = pathlib.Path.home() / ".config" / "kdeglobals"
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        if parser.read(kde_cfg, encoding="utf-8"):
+            scheme = (
+                parser.get("General", "ColorScheme", fallback="")
+                or parser.get("KDE", "LookAndFeelPackage", fallback="")
+            ).strip().lower()
+            if "dark" in scheme:
+                return "dark"
+            if scheme:
+                return "light"
+    except OSError:
+        pass
+    return "dark"
 
 
 def detect_host_system_theme() -> str:
     """Detect native host OS appearance preference (macOS, Windows, Linux) as backend fallback."""
     try:
         if sys.platform == "darwin":
-            res = subprocess.run(
-                ["defaults", "read", "-g", "AppleInterfaceStyle"],
-                capture_output=True,
-                text=True,
-                timeout=1.5,
-                check=False,
-            )
-            if res.returncode == 0 and "dark" in res.stdout.strip().lower():
-                return "dark"
-            return "light"
-        elif sys.platform == "win32":
-            import winreg  # type: ignore
-            key_path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-                val, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
-                return "light" if int(val) == 1 else "dark"
-        else:
-            # Linux: check GTK_THEME, gsettings, and kdeglobals
-            gtk_theme = os.environ.get("GTK_THEME", "").lower()
-            if "dark" in gtk_theme:
-                return "dark"
-            if "light" in gtk_theme:
-                return "light"
-            for cmd in [
-                ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
-                ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"],
-            ]:
-                try:
-                    res = subprocess.run(cmd, capture_output=True, text=True, timeout=1.5, check=False)
-                    out = res.stdout.strip().lower()
-                    if res.returncode == 0 and out:
-                        if "dark" in out:
-                            return "dark"
-                        if "light" in out or "default" in out:
-                            return "light"
-                except Exception:
-                    pass
-            kde_cfg = pathlib.Path.home() / ".config" / "kdeglobals"
-            if kde_cfg.is_file():
-                parser = configparser.ConfigParser(interpolation=None, strict=False)
-                parser.read(kde_cfg, encoding="utf-8")
-                scheme = (
-                    parser.get("General", "ColorScheme", fallback="")
-                    or parser.get("KDE", "LookAndFeelPackage", fallback="")
-                ).strip().lower()
-                if "dark" in scheme:
-                    return "dark"
-                if scheme:
-                    return "light"
+            return _detect_darwin_theme()
+        if sys.platform == "win32":
+            return _detect_win32_theme()
+        return _detect_linux_theme()
     except Exception:
-        pass
-    return "dark"
+        return "dark"
 
 
 def load_ontology() -> dict:
-    candidates = [
-        pathlib.Path(__file__).resolve().parent.parent / "references" / "tissue_ontology_mapping.json",
-        pathlib.Path(__file__).resolve().parent.parent.parent / "references" / "tissue_ontology_mapping.json",
-        find_workspace_root() / "references" / "tissue_ontology_mapping.json",
-        find_workspace_root() / "skills" / "gtex_databasee_visualize" / "references" / "tissue_ontology_mapping.json"
-    ]
-    for c in candidates:
-        if c.exists():
-            with open(c, "r", encoding="utf-8-sig") as f:
-                return json.load(f)
-    raise FileNotFoundError(f"tissue_ontology_mapping.json not found in {[str(c) for c in candidates]}")
+    """Load canonical tissue mapping dictionary."""
+    return gtex_cli.load_tissue_ontology()
 
 
 def semantic_color_for_organ(organ_system: str) -> str:
     return SEMANTIC_ORGAN_PALETTE.get(organ_system, PALETTE_TEAL)
 
 
-def assemble_dashboard_payload(
-    gene_data: dict,
-    expression_data: dict,
-    eqtl_data: dict | None = None,
-    region_eqtl_data: dict | None = None,
-    ontology: dict | None = None
-) -> dict:
-    if ontology is None:
-        ontology = load_ontology()
+def _classify_tissue_role(median_tpm: float, max_tpm: float) -> tuple[str, str]:
+    ratio = (median_tpm / max_tpm) if max_tpm > 0 else 0.0
+    if ratio >= 0.65:
+        return "peak", PALETTE_ROSE
+    if ratio >= 0.25:
+        return "elevated", PALETTE_INDIGO
+    if ratio >= 0.10:
+        return "intermediate", PALETTE_AMBER
+    if median_tpm >= visualize_expression.ACTIVE_TPM_THRESHOLD:
+        return "nominal", PALETTE_TEAL
+    return "baseline", PALETTE_EMERALD
 
-    # 1. Parse gene metadata
+
+def _classify_tau_status(tau_score: float) -> str:
+    if tau_score >= visualize_expression.TAU_SPECIFIC_THRESHOLD:
+        return "CRITICAL_SPECIFIC"
+    if tau_score >= visualize_expression.TAU_SELECTIVE_THRESHOLD:
+        return "WARNING_SELECTIVE"
+    return "NOMINAL_UBIQUITOUS"
+
+
+def _tau_badge_class(tau_score: float) -> str:
+    if tau_score >= visualize_expression.TAU_SPECIFIC_THRESHOLD:
+        return "status-badge status-critical"
+    if tau_score >= visualize_expression.TAU_SELECTIVE_THRESHOLD:
+        return "status-badge status-warning"
+    return "status-badge status-nominal"
+
+
+def _parse_gene_metadata(gene_data) -> dict:
     gene_records = gene_data.get("data", []) if isinstance(gene_data, dict) else gene_data
     if not isinstance(gene_records, list):
         raise ValueError(f"Gene records must be a list, got {type(gene_records).__name__}")
@@ -160,60 +182,79 @@ def assemble_dashboard_payload(
     if not isinstance(gene_info, dict):
         raise ValueError(f"Expected dict gene record, got {type(gene_info).__name__}")
 
-    gene_symbol = str(gene_info.get("geneSymbol") or gene_info.get("geneSymbolUpper") or "GENE")
-    gencode_id = str(gene_info.get("gencodeId") or "")
-    gene_desc = str(gene_info.get("description") or "Human Gene Locus")
-    gene_type = str(gene_info.get("geneType") or "protein_coding")
-    chrom = str(gene_info.get("chromosome") or "chr1")
     raw_start = gene_info.get("start")
     raw_end = gene_info.get("end")
-    start_pos = 0 if raw_start is None else int(raw_start)
-    end_pos = 0 if raw_end is None else int(raw_end)
-    strand = str(gene_info.get("strand") or "+")
+    return {
+        "gene_symbol": str(gene_info.get("geneSymbol") or gene_info.get("geneSymbolUpper") or "GENE"),
+        "gencode_id": str(gene_info.get("gencodeId") or ""),
+        "gene_name": str(gene_info.get("description") or "Human Gene Locus"),
+        "gene_type": str(gene_info.get("geneType") or "protein_coding"),
+        "chromosome": str(gene_info.get("chromosome") or "chr1"),
+        "start": 0 if raw_start is None else int(raw_start),
+        "end": 0 if raw_end is None else int(raw_end),
+        "strand": str(gene_info.get("strand") or "+"),
+    }
 
-    # 2. Parse expression via unified analytics engine
-    if isinstance(expression_data, dict):
-        expr_records = expression_data.get("data", [])
-        requested_tissues = expression_data.get("requested_tissues")
-    else:
-        expr_records = expression_data
-        requested_tissues = None
 
-    expr_summary = visualize_expression.process_expression_data(
-        expr_records,
-        ontology,
-        gene_symbol=gene_symbol,
-        gencode_id=gencode_id,
-        requested_tissues=requested_tissues,
-    )
+def _collect_eqtl_records(eqtl_data: dict | None, region_eqtl_data: dict | None) -> list[dict]:
+    raw_eqtls = []
+    for source in (eqtl_data, region_eqtl_data):
+        if source is None:
+            continue
+        recs = source.get("data", []) if isinstance(source, dict) else source
+        if not isinstance(recs, list):
+            raise ValueError(f"eQTL records must be a list, got {type(recs).__name__}")
+        raw_eqtls.extend(recs)
+    return raw_eqtls
+
+
+def assemble_dashboard_payload(
+    gene_data: dict,
+    expression_data: dict,
+    eqtl_data: dict | None = None,
+    region_eqtl_data: dict | None = None,
+    ontology: dict | None = None,
+    *,
+    expr_summary: dict | None = None,
+    eqtl_summary: dict | None = None,
+    system_theme: str | None = None,
+) -> dict:
+    if ontology is None:
+        ontology = load_ontology()
+
+    gene_meta = _parse_gene_metadata(gene_data)
+
+    if expr_summary is None:
+        if isinstance(expression_data, dict):
+            expr_records = expression_data.get("data", [])
+            requested_tissues = expression_data.get("requested_tissues")
+        else:
+            expr_records = expression_data
+            requested_tissues = None
+
+        expr_summary = visualize_expression.process_expression_data(
+            expr_records,
+            ontology,
+            gene_symbol=gene_meta["gene_symbol"],
+            gencode_id=gene_meta["gencode_id"],
+            requested_tissues=requested_tissues,
+        )
+
     expr_metrics = expr_summary["metrics"]
     max_tpm_val = expr_metrics["max_tpm"]
 
     enriched_tissues = []
     for item in expr_summary["expression"]:
-        organ_sys = item["organ_system"]
-        sem_col = semantic_color_for_organ(organ_sys)
-        ratio = (item["median_tpm"] / max_tpm_val) if max_tpm_val > 0 else 0.0
-        if ratio >= 0.65:
-            sem_role, role_col = "peak", PALETTE_ROSE
-        elif ratio >= 0.25:
-            sem_role, role_col = "elevated", PALETTE_INDIGO
-        elif ratio >= 0.10:
-            sem_role, role_col = "intermediate", PALETTE_AMBER
-        elif item["median_tpm"] >= 0.1:
-            sem_role, role_col = "nominal", PALETTE_TEAL
-        else:
-            sem_role, role_col = "baseline", PALETTE_EMERALD
-
+        sem_col = semantic_color_for_organ(item["organ_system"])
+        sem_role, role_col = _classify_tissue_role(item["median_tpm"], max_tpm_val)
         enriched_tissues.append({
             **item,
             "color": sem_col,
-            "ontology_color": item.get("color", sem_col),
+            "ontology_color": item["color"],
             "semantic_role": sem_role,
             "semantic_color": role_col,
         })
 
-    # 3. Organ systems aggregation (directly from unified engine with semantic palette)
     organ_systems = [
         {
             "name": os_item["name"],
@@ -228,48 +269,33 @@ def assemble_dashboard_payload(
         for os_item in expr_summary["organ_systems"]
     ]
 
-    # 4. Parse eQTLs via unified analytics engine
-    raw_eqtls = []
-    for source in (eqtl_data, region_eqtl_data):
-        if source is None:
-            continue
-        recs = source.get("data", []) if isinstance(source, dict) else source
-        if not isinstance(recs, list):
-            raise ValueError(f"eQTL records must be a list, got {type(recs).__name__}")
-        raw_eqtls.extend(recs)
+    if eqtl_summary is None:
+        raw_eqtls = _collect_eqtl_records(eqtl_data, region_eqtl_data)
+        eqtl_summary = visualize_eqtl.process_eqtl_data(
+            raw_eqtls,
+            ontology,
+            default_chrom=gene_meta["chromosome"],
+            default_start=gene_meta["start"],
+        )
 
-    eqtl_summary = visualize_eqtl.process_eqtl_data(
-        raw_eqtls,
-        ontology,
-        default_chrom=chrom,
-        default_start=start_pos,
-    )
     parsed_eqtls = [
         {**rec, "tissue_color": semantic_color_for_organ(rec["organ_system"])}
         for rec in eqtl_summary["records"]
     ]
 
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    host_theme = detect_host_system_theme()
+    host_theme = detect_host_system_theme() if system_theme is None else system_theme
     tau_score = expr_metrics["tau_index"]
-    lead_count = eqtl_summary["lead_variant_count"]
     lead_top = parsed_eqtls[0]["rs_id"] if parsed_eqtls else "None"
 
     return {
         "system_theme": host_theme,
         "metadata": {
-            "gene_symbol": gene_symbol,
-            "gencode_id": gencode_id,
-            "gene_name": gene_desc,
-            "gene_type": gene_type,
-            "chromosome": chrom,
-            "start": start_pos,
-            "end": end_pos,
-            "strand": strand,
-            "dataset": "gtex_v10",
-            "gencode_version": "v39",
+            **gene_meta,
+            "dataset": gtex_cli.DEFAULT_DATASET,
+            "gencode_version": gtex_cli.DEFAULT_GENCODE,
             "generated_at": now_utc,
-            "system_theme": host_theme
+            "system_theme": host_theme,
         },
         "metrics": {
             "tau_index": tau_score,
@@ -280,50 +306,28 @@ def assemble_dashboard_payload(
             "active_tissue_count": expr_metrics["active_tissue_count"],
             "total_tissues": expr_metrics["total_tissues"],
             "total_eqtls": len(parsed_eqtls),
-            "lead_eqtl_count": lead_count,
-            "top_lead_variant": lead_top
+            "lead_eqtl_count": eqtl_summary["lead_variant_count"],
+            "top_lead_variant": lead_top,
         },
         "validation": {
             "license_guard": "VERIFIED",
-            "schema_version": "gtex_v10_v39",
-            "rate_limit_qps": 1.0,
-            "tau_status": "CRITICAL_SPECIFIC" if tau_score >= 0.85 else ("WARNING_SELECTIVE" if tau_score >= 0.50 else "NOMINAL_UBIQUITOUS"),
-            "eqtl_threshold_p": 1e-5,
-            "eqtl_status": "SIGNIFICANT_LOCI" if len(parsed_eqtls) > 0 else "NOMINAL_BASELINE"
+            "schema_version": f"{gtex_cli.DEFAULT_DATASET}_{gtex_cli.DEFAULT_GENCODE}",
+            "rate_limit_qps": gtex_cli.DEFAULT_QPS,
+            "tau_status": _classify_tau_status(tau_score),
+            "eqtl_threshold_p": visualize_eqtl.EQTL_SIGNIFICANCE_THRESHOLD,
+            "eqtl_status": "SIGNIFICANT_LOCI" if parsed_eqtls else "NOMINAL_BASELINE",
         },
         "expression": enriched_tissues,
         "organ_systems": organ_systems,
         "eqtls": parsed_eqtls,
         "citation": {
             "text": "The GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020). doi:10.1126/science.aaz1776",
-            "disclaimer": "GTEx expression baselines and eQTL regulatory associations are derived from post-mortem adult human donor tissues, represent baseline normal expression, and are intended strictly for scientific research purposes rather than clinical diagnostic or medical decision-making."
-        }
+            "disclaimer": "GTEx expression baselines and eQTL regulatory associations are derived from post-mortem adult human donor tissues, represent baseline normal expression, and are intended strictly for scientific research purposes rather than clinical diagnostic or medical decision-making.",
+        },
     }
 
 
-def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
-    """Construct complete self-contained HTML dashboard strictly adhering to DESIGN.md."""
-    json_island = (
-        json.dumps(payload, allow_nan=False)
-        .replace("<", "\\u003c")
-        .replace(">", "\\u003e")
-        .replace("&", "\\u0026")
-        .replace("\u2028", "\\u2028")
-        .replace("\u2029", "\\u2029")
-    )
-    gene_symbol = payload["metadata"]["gene_symbol"]
-    gencode_id = payload["metadata"]["gencode_id"]
-    page_title = title or f"GTEx Expression & eQTL Atlas - {gene_symbol}"
-
-    tau_val = float(payload["metrics"].get("tau_index", 0.0))
-    if tau_val >= 0.85:
-        tau_badge_class = "status-badge status-critical"
-    elif tau_val >= 0.50:
-        tau_badge_class = "status-badge status-warning"
-    else:
-        tau_badge_class = "status-badge status-nominal"
-
-    tmpl = """<!DOCTYPE html>
+DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en" class="dark" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -339,7 +343,6 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
       --border-color: #E7E5E4;
       --text-primary: #1C1917;
       --text-secondary: #787774;
-      --grid-line: #E7E5E4;
       --surface-hover: #F5F5F4;
       --palette-teal: #0D9488;
       --palette-amber: #D97706;
@@ -359,7 +362,6 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
       --border-color: #292A30;
       --text-primary: #ECE8E2;
       --text-secondary: #9A9895;
-      --grid-line: #292A30;
       --surface-hover: #1E2028;
     }
 
@@ -388,14 +390,7 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
     }
 
     /* Typography Hierarchy */
-    .font-serif-display {
-      font-family: var(--font-serif);
-      font-weight: 400;
-      letter-spacing: -0.01em;
-    }
-
     .font-mono,
-    .tabular-nums,
     table td.num,
     table th.num,
     .kpi-value {
@@ -436,8 +431,7 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
       }
     }
 
-    .bento-cell,
-    .card {
+    .bento-cell {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-surface);
@@ -1095,7 +1089,7 @@ __JSON_ISLAND__
           <p class="section-desc">Searchable empirical records formatted with tabular monospaced numerals and thin horizontal row dividers.</p>
         </div>
         <div class="control-group">
-          <input type="text" id="table-search" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="renderTable()">
+          <input type="text" id="table-search" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="debouncedRenderTable()">
           <select id="table-dataset-select" class="ctrl-select" onchange="renderTable()">
             <option value="expression">54 Tissue Expression Atlas</option>
             <option value="eqtls">cis-eQTL Associations</option>
@@ -1204,7 +1198,13 @@ __JSON_ISLAND__
       return String(fallback).toLowerCase() === "dark";
     }
 
-    function applyResolvedTheme(dark, mode) {
+    function resolveThemeIsDark(mode) {
+      if (mode === "dark") return true;
+      if (mode === "light") return false;
+      return resolveSystemDarkPreference();
+    }
+
+    function applyResolvedTheme(dark, mode, skipRender) {
       isDarkMode = Boolean(dark);
       const root = document.documentElement;
       if (isDarkMode) {
@@ -1232,7 +1232,10 @@ __JSON_ISLAND__
         }
       });
 
-      rerenderActiveViews();
+      markAllTabsDirty();
+      if (!skipRender) {
+        rerenderActiveViews();
+      }
     }
 
     function setThemeMode(mode) {
@@ -1242,23 +1245,15 @@ __JSON_ISLAND__
       themeMode = mode;
       try {
         localStorage.setItem("gtex_theme_mode", mode);
-        localStorage.setItem("gtex_theme", mode);
       } catch (e) {}
 
-      const resolvedDark = mode === "dark" ? true : (mode === "light" ? false : resolveSystemDarkPreference());
-      applyResolvedTheme(resolvedDark, mode);
+      applyResolvedTheme(resolveThemeIsDark(mode), mode);
     }
 
-    function toggleTheme() {
-      // Backwards-compatible helper cycling light -> dark -> system
-      const nextMode = themeMode === "dark" ? "light" : (themeMode === "light" ? "system" : "dark");
-      setThemeMode(nextMode);
-    }
-
-    function initTheme() {
+    function initTheme(skipRender) {
       let stored = null;
       try {
-        stored = localStorage.getItem("gtex_theme_mode") || localStorage.getItem("gtex_theme");
+        stored = localStorage.getItem("gtex_theme_mode");
       } catch (e) {}
 
       if (stored === "light" || stored === "dark" || stored === "system") {
@@ -1283,8 +1278,7 @@ __JSON_ISLAND__
         } catch (e) {}
       }
 
-      const resolvedDark = themeMode === "dark" ? true : (themeMode === "light" ? false : resolveSystemDarkPreference());
-      applyResolvedTheme(resolvedDark, themeMode);
+      applyResolvedTheme(resolveThemeIsDark(themeMode), themeMode, skipRender);
     }
 
     function activeThemeTokens() {
@@ -1342,9 +1336,75 @@ __JSON_ISLAND__
       return PALETTE.emerald;
     }
 
+    function semanticColorForOrganRatio(ratio) {
+      if (ratio >= 0.65) return PALETTE.rose;
+      if (ratio >= 0.25) return PALETTE.indigo;
+      if (ratio >= 0.10) return PALETTE.amber;
+      return PALETTE.teal;
+    }
+
+    function semanticColorForNes(nes) {
+      if (nes > 0) return PALETTE.emerald;
+      if (nes < 0) return PALETTE.rose;
+      return PALETTE.teal;
+    }
+
+    function semanticColorForEqtl3D(eqtl) {
+      if (eqtl.is_lead) return semanticColorForNes(eqtl.nes);
+      return Math.abs(eqtl.tss_distance) > 1000 ? PALETTE.amber : PALETTE.indigo;
+    }
+
+    function nesTextClass(nes) {
+      if (nes > 0) return "text-emerald";
+      if (nes < 0) return "text-rose";
+      return "text-muted";
+    }
+
+    function tauBadgeClassForValue(tv) {
+      if (tv >= 0.85) return "status-badge status-critical";
+      if (tv >= 0.50) return "status-badge status-warning";
+      return "status-badge status-nominal";
+    }
+
     // -------------------------------------------------------------
     // 3. NAVIGATION & INCREMENTAL VIEW RE-RENDERING
     // -------------------------------------------------------------
+    let initialViewsRendered = false;
+    const dirtyTabs = {
+      expression: true,
+      organs: true,
+      eqtls: true,
+      table: true,
+      physics: true,
+      structural: true
+    };
+
+    function markAllTabsDirty() {
+      dirtyTabs.expression = true;
+      dirtyTabs.organs = true;
+      dirtyTabs.eqtls = true;
+      dirtyTabs.table = true;
+      dirtyTabs.physics = true;
+      dirtyTabs.structural = true;
+    }
+
+    function renderTabView(tabId) {
+      if (tabId === "expression") {
+        renderExpressionChart();
+      } else if (tabId === "organs") {
+        renderOrganSystems();
+      } else if (tabId === "eqtls") {
+        renderEqtlChart();
+      } else if (tabId === "table") {
+        renderTable();
+      } else if (tabId === "physics") {
+        initPhysicsNetwork();
+      } else if (tabId === "structural") {
+        initStructural3D();
+      }
+      dirtyTabs[tabId] = false;
+    }
+
     function switchTab(tabId) {
       currentTab = tabId;
       const allTabs = ["expression", "physics", "structural", "organs", "eqtls", "table"];
@@ -1365,17 +1425,19 @@ __JSON_ISLAND__
     }
 
     function rerenderActiveViews() {
-      renderExpressionChart();
-      renderOrganSystems();
-      renderEqtlChart();
-      renderTable();
-      if (currentTab === "physics" || physicsInitialized) {
-        initPhysicsNetwork();
-        drawPhysics();
+      if (!initialViewsRendered) {
+        renderTabView("expression");
+        renderTabView("organs");
+        renderTabView("eqtls");
+        renderTabView("table");
+        initialViewsRendered = true;
+        if (currentTab === "physics" || currentTab === "structural") {
+          renderTabView(currentTab);
+        }
+        return;
       }
-      if (currentTab === "structural" || structuralInitialized) {
-        initStructural3D();
-        drawStructural3D();
+      if (dirtyTabs[currentTab] || currentTab === "physics" || currentTab === "structural") {
+        renderTabView(currentTab);
       }
     }
 
@@ -1435,7 +1497,7 @@ __JSON_ISLAND__
         ? maxTpm
         : Math.max(...items.map(t => t.log2_tpm), 1.0);
 
-      let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" class="w-full h-auto" style="background: transparent;">';
+      let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" style="width: 100%; height: auto; display: block; background: transparent;">';
       svg += '<style>' +
         '.t-label { font-family: var(--font-sans); font-size: 11px; fill: ' + tokens.textPrimary + '; text-anchor: end; dominant-baseline: middle; }' +
         '.t-val { font-family: var(--font-mono); font-size: 10px; fill: ' + tokens.textSecondary + '; dominant-baseline: middle; font-variant-numeric: tabular-nums; }' +
@@ -1484,6 +1546,7 @@ __JSON_ISLAND__
     let physicsRunning = true;
     let draggedNode = null;
     let hoveredNode = null;
+    let lastHoveredPhysicsNode = null;
     let selectedOrganFilter = "ALL";
     let physicsZoom = 1.0;
     let physicsPanX = 0.0;
@@ -1551,7 +1614,7 @@ __JSON_ISLAND__
         const angle = (i / numOrgans) * Math.PI * 2 - Math.PI / 2;
         const dist = 175;
         const ratio = os.median_tpm / maxOrganTpm;
-        const semColor = ratio >= 0.65 ? PALETTE.rose : (ratio >= 0.25 ? PALETTE.indigo : (ratio >= 0.1 ? PALETTE.amber : PALETTE.teal));
+        const semColor = semanticColorForOrganRatio(ratio);
         const node = {
           id: "hub_" + os.name,
           type: "hub",
@@ -1605,10 +1668,17 @@ __JSON_ISLAND__
             target: hub,
             length: 58 + (54 - t.rank) * 0.45,
             stiffness: 0.045,
-            color: semColor
+            color: semColor,
+            rgb: hexToRgb(semColor)
           });
         }
       });
+    }
+
+    function wakePhysicsLoop() {
+      if (physicsRunning && !physicsAnimId && currentTab === "physics") {
+        physicsLoop();
+      }
     }
 
     function zoomPhysicsViewport(factor) {
@@ -1618,7 +1688,11 @@ __JSON_ISLAND__
 
     function filterPhysicsOrgan(organName) {
       selectedOrganFilter = organName;
-      drawPhysics();
+      if (physicsRunning && !physicsAnimId && currentTab === "physics") {
+        physicsLoop();
+      } else {
+        drawPhysics();
+      }
     }
 
     function togglePhysicsSimulation() {
@@ -1639,15 +1713,17 @@ __JSON_ISLAND__
       physicsZoom = 1.0;
       physicsPanX = 0.0;
       physicsPanY = 0.0;
+      lastHoveredPhysicsNode = null;
       setupPhysicsNodes();
       if (!physicsRunning) {
         physicsRunning = true;
         const btn = document.getElementById("physics-pause-btn");
         if (btn) btn.textContent = "Pause Physics";
       }
-      drawPhysics();
       if (!physicsAnimId && currentTab === "physics") {
         physicsLoop();
+      } else {
+        drawPhysics();
       }
     }
 
@@ -1713,6 +1789,7 @@ __JSON_ISLAND__
         }
       });
 
+      let kineticEnergy = 0;
       physicsNodes.forEach(n => {
         if (n === draggedNode) return;
         n.vx += (cx - n.x) * kCenterGravity;
@@ -1723,7 +1800,9 @@ __JSON_ISLAND__
         n.y += n.vy;
         n.x = Math.max(n.radius + 14, Math.min(VIEWPORT_W - n.radius - 14, n.x));
         n.y = Math.max(n.radius + 14, Math.min(VIEWPORT_H - n.radius - 14, n.y));
+        kineticEnergy += n.vx * n.vx + n.vy * n.vy;
       });
+      return kineticEnergy;
     }
 
     function drawPhysics() {
@@ -1733,18 +1812,22 @@ __JSON_ISLAND__
       const tokens = activeThemeTokens();
       const tx = (VIEWPORT_W / 2) * (1 - physicsZoom) + physicsPanX;
       const ty = (VIEWPORT_H / 2) * (1 - physicsZoom) + physicsPanY;
+      const edgeAlpha = isDarkMode ? 0.36 : 0.42;
 
-      let out = '<g id="physics-transform-group" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + physicsZoom.toFixed(3) + ')">';
+      const parts = [
+        '<g id="physics-transform-group" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + physicsZoom.toFixed(3) + ')">'
+      ];
 
       // Semi-transparent edge strokes derived from connected node state (DESIGN.md Section 5)
       physicsEdges.forEach(e => {
         if (selectedOrganFilter !== "ALL" && e.source.organ_system !== selectedOrganFilter) return;
-        const rgb = hexToRgb(e.color || PALETTE.teal);
-        const alpha = isDarkMode ? 0.36 : 0.42;
-        const edgeStroke = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + alpha + ")";
-        out += '<line x1="' + e.source.x.toFixed(1) + '" y1="' + e.source.y.toFixed(1) +
-               '" x2="' + e.target.x.toFixed(1) + '" y2="' + e.target.y.toFixed(1) +
-               '" stroke="' + edgeStroke + '" stroke-width="1.35" />';
+        const rgb = e.rgb || hexToRgb(e.color || PALETTE.teal);
+        const edgeStroke = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + edgeAlpha + ")";
+        parts.push(
+          '<line x1="' + e.source.x.toFixed(1) + '" y1="' + e.source.y.toFixed(1) +
+          '" x2="' + e.target.x.toFixed(1) + '" y2="' + e.target.y.toFixed(1) +
+          '" stroke="' + edgeStroke + '" stroke-width="1.35" />'
+        );
       });
 
       physicsNodes.forEach(n => {
@@ -1752,32 +1835,40 @@ __JSON_ISLAND__
         const alpha = isDimmed ? 0.15 : 1.0;
 
         if (n.type === "hub") {
-          const strokeCol = tokens.textPrimary;
-          out += '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
-                 '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="2" data-node-id="' + escapeHtml(n.id) + '" />';
-          out += '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 13).toFixed(1) +
-                 '" text-anchor="middle" font-family="var(--font-sans)" font-size="10" font-weight="600" fill="' + tokens.textPrimary + '" opacity="' + alpha + '">' + escapeHtml(n.name) + '</text>';
+          parts.push(
+            '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
+            '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + tokens.textPrimary + '" stroke-width="2" data-node-id="' + escapeHtml(n.id) + '" />',
+            '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 13).toFixed(1) +
+            '" text-anchor="middle" font-family="var(--font-sans)" font-size="10" font-weight="600" fill="' + tokens.textPrimary + '" opacity="' + alpha + '">' + escapeHtml(n.name) + '</text>'
+          );
         } else {
-          const strokeCol = tokens.bgCard;
           const sw = (n === hoveredNode || n === draggedNode) ? 2.5 : 1.2;
-          out += '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
-                 '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="' + sw + '" data-node-id="' + escapeHtml(n.id) + '" />';
+          parts.push(
+            '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
+            '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + tokens.bgCard + '" stroke-width="' + sw + '" data-node-id="' + escapeHtml(n.id) + '" />'
+          );
           if (n.rank <= 6 && !isDimmed) {
-            out += '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 11).toFixed(1) +
-                   '" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="' + tokens.textSecondary + '">' + escapeHtml(String(n.name || "").substring(0, 18)) + '</text>';
+            parts.push(
+              '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 11).toFixed(1) +
+              '" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="' + tokens.textSecondary + '">' + escapeHtml(String(n.name || "").substring(0, 18)) + '</text>'
+            );
           }
         }
       });
 
-      out += '</g>';
-      viewport.innerHTML = out;
+      parts.push('</g>');
+      viewport.innerHTML = parts.join("");
     }
 
     function physicsLoop() {
       if (physicsRunning && currentTab === "physics") {
-        updatePhysics();
+        const kineticEnergy = updatePhysics();
         drawPhysics();
-        physicsAnimId = requestAnimationFrame(physicsLoop);
+        if (draggedNode || kineticEnergy >= 0.001) {
+          physicsAnimId = requestAnimationFrame(physicsLoop);
+        } else {
+          physicsAnimId = null;
+        }
       } else {
         physicsAnimId = null;
       }
@@ -1820,6 +1911,7 @@ __JSON_ISLAND__
         draggedNode = hit;
         hit.vx = 0;
         hit.vy = 0;
+        wakePhysicsLoop();
       } else {
         isPanningViewport = true;
         panStartClientX = evt.clientX;
@@ -1829,16 +1921,41 @@ __JSON_ISLAND__
       }
     }
 
+    function updatePhysicsTooltip(hit, pos) {
+      const tooltip = document.getElementById("physics-tooltip");
+      if (!tooltip) return;
+      const stage = document.getElementById("physics-stage");
+      if (!hit || !stage) {
+        tooltip.classList.add("hidden");
+        lastHoveredPhysicsNode = null;
+        return;
+      }
+      const stageRect = stage.getBoundingClientRect();
+      tooltip.classList.remove("hidden");
+      tooltip.style.left = Math.min(stageRect.width - 230, Math.max(12, pos.clientX - stageRect.left + 14)) + "px";
+      tooltip.style.top = Math.max(12, pos.clientY - stageRect.top - 10) + "px";
+
+      if (hit === lastHoveredPhysicsNode) return;
+      lastHoveredPhysicsNode = hit;
+
+      if (hit.type === "hub") {
+        tooltip.innerHTML =
+          '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + ' (Organ Hub)</div>' +
+          '<div class="font-mono">System Median: <strong>' + escapeHtml(hit.median_tpm) + ' TPM</strong></div>' +
+          '<div class="font-mono">Connected Sites: <strong>' + escapeHtml(hit.tissue_count) + '</strong></div>';
+      } else {
+        const totalSites = (gtexData.expression || []).length;
+        tooltip.innerHTML =
+          '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + '</div>' +
+          '<div>System: <strong>' + escapeHtml(hit.organ_system) + '</strong></div>' +
+          '<div class="font-mono">Median: <strong class="text-teal">' + escapeHtml(hit.median_tpm) + ' TPM</strong> (log2: ' + escapeHtml(hit.log2_tpm) + ')</div>' +
+          '<div class="font-mono">Atlas Rank: <strong>#' + escapeHtml(hit.rank) + ' / ' + totalSites + '</strong></div>';
+      }
+    }
+
     function onViewportMouseMove(evt) {
       if (currentTab !== "physics") return;
-      const pos = getViewportCoords(evt);
-      if (draggedNode) {
-        draggedNode.x = pos.x;
-        draggedNode.y = pos.y;
-        draggedNode.vx = 0;
-        draggedNode.vy = 0;
-        if (!physicsRunning) drawPhysics();
-      } else if (isPanningViewport) {
+      if (isPanningViewport) {
         const viewport = document.getElementById("physics-viewport");
         const rect = viewport ? viewport.getBoundingClientRect() : { width: VIEWPORT_W, height: VIEWPORT_H };
         const scaleX = VIEWPORT_W / (rect.width || VIEWPORT_W);
@@ -1846,34 +1963,21 @@ __JSON_ISLAND__
         physicsPanX = panOriginX + (evt.clientX - panStartClientX) * scaleX;
         physicsPanY = panOriginY + (evt.clientY - panStartClientY) * scaleY;
         drawPhysics();
-      } else {
-        const hit = findNodeAt(pos.x, pos.y);
-        hoveredNode = hit;
-        const tooltip = document.getElementById("physics-tooltip");
-        const stage = document.getElementById("physics-stage") || document.getElementById("tab-content-physics");
-        if (hit && tooltip && stage) {
-          const stageRect = stage.getBoundingClientRect();
-          tooltip.classList.remove("hidden");
-          tooltip.style.left = Math.min(stageRect.width - 230, Math.max(12, pos.clientX - stageRect.left + 14)) + "px";
-          tooltip.style.top = Math.max(12, pos.clientY - stageRect.top - 10) + "px";
-
-          if (hit.type === "hub") {
-            tooltip.innerHTML =
-              '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + ' (Organ Hub)</div>' +
-              '<div class="font-mono">System Median: <strong>' + escapeHtml(hit.median_tpm) + ' TPM</strong></div>' +
-              '<div class="font-mono">Connected Sites: <strong>' + escapeHtml(hit.tissue_count) + '</strong></div>';
-          } else {
-            const totalSites = (gtexData.expression || []).length;
-            tooltip.innerHTML =
-              '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + '</div>' +
-              '<div>System: <strong>' + escapeHtml(hit.organ_system) + '</strong></div>' +
-              '<div class="font-mono">Median: <strong class="text-teal">' + escapeHtml(hit.median_tpm) + ' TPM</strong> (log2: ' + escapeHtml(hit.log2_tpm) + ')</div>' +
-              '<div class="font-mono">Atlas Rank: <strong>#' + escapeHtml(hit.rank) + ' / ' + totalSites + '</strong></div>';
-          }
-        } else if (tooltip) {
-          tooltip.classList.add("hidden");
-        }
+        return;
       }
+
+      const pos = getViewportCoords(evt);
+      if (draggedNode) {
+        draggedNode.x = pos.x;
+        draggedNode.y = pos.y;
+        draggedNode.vx = 0;
+        draggedNode.vy = 0;
+        if (!physicsRunning) drawPhysics();
+        return;
+      }
+
+      hoveredNode = findNodeAt(pos.x, pos.y);
+      updatePhysicsTooltip(hoveredNode, pos);
     }
 
     function onViewportMouseUp() {
@@ -1896,6 +2000,7 @@ __JSON_ISLAND__
           draggedNode = hit;
           hit.vx = 0;
           hit.vy = 0;
+          wakePhysicsLoop();
           evt.preventDefault();
         }
       }
@@ -1926,8 +2031,6 @@ __JSON_ISLAND__
     let structuralRotX = 0.32;
     let structuralRotY = -0.55;
     let structuralZoom = 1.0;
-    let structuralPanX = 0.0;
-    let structuralPanY = 0.0;
     let structuralAutoRotate = true;
     let structuralAnimId = null;
     let structuralDragging = false;
@@ -1936,13 +2039,23 @@ __JSON_ISLAND__
     let structuralProjectedPoints = [];
     let structuralUseWebGL = false;
     let structuralWebGLAvailable = false;
+    let lastHoveredStructuralNode = null;
+
+    function buildColorCache(hex) {
+      const rgb = hexToRgb(hex);
+      return { rgb: rgb, rgbNorm: [rgb.r / 255, rgb.g / 255, rgb.b / 255] };
+    }
 
     function buildStructuralGeometry() {
       structuralNodes = [];
       structuralBonds = [];
+      lastHoveredStructuralNode = null;
       const meta = gtexData.metadata || {};
       const eqtls = gtexData.eqtls || [];
       const organs = gtexData.organ_systems || [];
+      const tealColor = buildColorCache(PALETTE.teal);
+      const emeraldColor = buildColorCache(PALETTE.emerald);
+      const indigoColor = buildColorCache(PALETTE.indigo);
 
       // 1. Helical Chromosomal Locus Backbone (24 segments spanning TSS & gene body)
       const backboneCount = 24;
@@ -1953,6 +2066,7 @@ __JSON_ISLAND__
         const by = Math.sin(angle) * 32;
         const bz = Math.cos(angle) * 32;
         const isTss = i === Math.floor(backboneCount / 2);
+        const colCache = isTss ? emeraldColor : tealColor;
         structuralNodes.push({
           id: "backbone_" + i,
           kind: isTss ? "tss" : "backbone",
@@ -1962,13 +2076,17 @@ __JSON_ISLAND__
           y: by,
           z: bz,
           radius: isTss ? 8.5 : 4.2,
-          color: isTss ? PALETTE.emerald : PALETTE.teal
+          color: isTss ? PALETTE.emerald : PALETTE.teal,
+          rgb: colCache.rgb,
+          rgbNorm: colCache.rgbNorm
         });
         if (i > 0) {
           structuralBonds.push({
             a: i - 1,
             b: i,
             color: PALETTE.teal,
+            rgb: tealColor.rgb,
+            rgbNorm: tealColor.rgbNorm,
             width: 2.0
           });
         }
@@ -1977,7 +2095,11 @@ __JSON_ISLAND__
       const tssIndex = Math.floor(backboneCount / 2);
 
       // 2. cis-eQTL Spatial Regulatory Nodes positioned by TSS distance, NES slope, and -log10(p)
-      const maxP = Math.max(...eqtls.map(e => e.neg_log10_p_value), 10.0);
+      let maxP = 10.0;
+      for (let i = 0; i < eqtls.length; i++) {
+        if (eqtls[i].neg_log10_p_value > maxP) maxP = eqtls[i].neg_log10_p_value;
+      }
+      const eqtlColorMap = {};
       eqtls.forEach((e, idx) => {
         const distNorm = Math.max(-1, Math.min(1, (e.tss_distance || 0) / 2500));
         const pNorm = Math.max(0.15, Math.min(1, e.neg_log10_p_value / maxP));
@@ -1985,9 +2107,9 @@ __JSON_ISLAND__
         const vx = distNorm * 165;
         const vy = -(65 + pNorm * 95) * (e.nes >= 0 ? 1 : -1) * 0.75;
         const vz = Math.sin(azimuth) * (55 + pNorm * 65);
-        const col = e.is_lead
-          ? (e.nes > 0 ? PALETTE.emerald : (e.nes < 0 ? PALETTE.rose : PALETTE.teal))
-          : (Math.abs(e.tss_distance) > 1000 ? PALETTE.amber : PALETTE.indigo);
+        const col = semanticColorForEqtl3D(e);
+        if (!eqtlColorMap[col]) eqtlColorMap[col] = buildColorCache(col);
+        const colCache = eqtlColorMap[col];
 
         const nodeIdx = structuralNodes.length;
         structuralNodes.push({
@@ -2000,6 +2122,8 @@ __JSON_ISLAND__
           z: vz,
           radius: e.is_lead ? 7.2 : 5.0,
           color: col,
+          rgb: colCache.rgb,
+          rgbNorm: colCache.rgbNorm,
           isLead: e.is_lead
         });
 
@@ -2007,6 +2131,8 @@ __JSON_ISLAND__
           a: tssIndex,
           b: nodeIdx,
           color: col,
+          rgb: colCache.rgb,
+          rgbNorm: colCache.rgbNorm,
           width: e.is_lead ? 1.8 : 1.0
         });
       });
@@ -2028,12 +2154,16 @@ __JSON_ISLAND__
           y: oy,
           z: oz,
           radius: 5.5 + (os.median_tpm / maxOrgTpm) * 5.0,
-          color: PALETTE.indigo
+          color: PALETTE.indigo,
+          rgb: indigoColor.rgb,
+          rgbNorm: indigoColor.rgbNorm
         });
         structuralBonds.push({
           a: tssIndex,
           b: nodeIdx,
           color: PALETTE.indigo,
+          rgb: indigoColor.rgb,
+          rgbNorm: indigoColor.rgbNorm,
           width: 0.9
         });
       });
@@ -2049,16 +2179,6 @@ __JSON_ISLAND__
 
     let structuralGlCanvas = null;
     let structuralGlState = null;
-
-    function detectWebGLSupport() {
-      try {
-        const probe = document.createElement("canvas");
-        const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
-        return Boolean(gl);
-      } catch (e) {
-        return false;
-      }
-    }
 
     function ensureStructuralWebGL(w, h) {
       if (structuralGlState && structuralGlCanvas) {
@@ -2109,7 +2229,9 @@ __JSON_ISLAND__
           aColor: gl.getAttribLocation(prog, "aColor"),
           aSize: gl.getAttribLocation(prog, "aSize"),
           uPointMode: gl.getUniformLocation(prog, "uPointMode"),
-          uAlpha: gl.getUniformLocation(prog, "uAlpha")
+          uAlpha: gl.getUniformLocation(prog, "uAlpha"),
+          lineBuf: null,
+          pointBuf: null
         };
         return structuralGlState;
       } catch (e) {
@@ -2148,41 +2270,65 @@ __JSON_ISLAND__
       };
 
       // Draw structural bonds as WebGL LINES
-      const lineVerts = [];
-      structuralBonds.forEach(b => {
-        const pa = structuralProjectedPoints[b.a];
-        const pb = structuralProjectedPoints[b.b];
-        if (!pa || !pb) return;
-        const rgb = hexToRgb(b.color);
-        lineVerts.push(
-          toNdcX(pa.sx), toNdcY(pa.sy), toNdcZ(pa.z), rgb.r / 255, rgb.g / 255, rgb.b / 255, 1.0,
-          toNdcX(pb.sx), toNdcY(pb.sy), toNdcZ(pb.z), rgb.r / 255, rgb.g / 255, rgb.b / 255, 1.0
-        );
-      });
-      if (lineVerts.length > 0) {
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineVerts), gl.DYNAMIC_DRAW);
-        bindAttribs();
-        gl.uniform1f(st.uPointMode, 0.0);
-        gl.uniform1f(st.uAlpha, isDarkMode ? 0.45 : 0.52);
-        gl.drawArrays(gl.LINES, 0, lineVerts.length / 7);
+      const maxLineFloats = structuralBonds.length * 14;
+      if (maxLineFloats > 0) {
+        if (!st.lineBuf || st.lineBuf.length < maxLineFloats) {
+          st.lineBuf = new Float32Array(maxLineFloats);
+        }
+        let offset = 0;
+        for (let i = 0; i < structuralBonds.length; i++) {
+          const b = structuralBonds[i];
+          const pa = structuralProjectedPoints[b.a];
+          const pb = structuralProjectedPoints[b.b];
+          if (!pa || !pb) continue;
+          const rgbNorm = b.rgbNorm;
+          st.lineBuf[offset++] = toNdcX(pa.sx);
+          st.lineBuf[offset++] = toNdcY(pa.sy);
+          st.lineBuf[offset++] = toNdcZ(pa.z);
+          st.lineBuf[offset++] = rgbNorm[0];
+          st.lineBuf[offset++] = rgbNorm[1];
+          st.lineBuf[offset++] = rgbNorm[2];
+          st.lineBuf[offset++] = 1.0;
+          st.lineBuf[offset++] = toNdcX(pb.sx);
+          st.lineBuf[offset++] = toNdcY(pb.sy);
+          st.lineBuf[offset++] = toNdcZ(pb.z);
+          st.lineBuf[offset++] = rgbNorm[0];
+          st.lineBuf[offset++] = rgbNorm[1];
+          st.lineBuf[offset++] = rgbNorm[2];
+          st.lineBuf[offset++] = 1.0;
+        }
+        if (offset > 0) {
+          gl.bufferData(gl.ARRAY_BUFFER, st.lineBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
+          bindAttribs();
+          gl.uniform1f(st.uPointMode, 0.0);
+          gl.uniform1f(st.uAlpha, isDarkMode ? 0.45 : 0.52);
+          gl.drawArrays(gl.LINES, 0, offset / 7);
+        }
       }
 
       // Draw nodes as WebGL circular POINTS
-      const pointVerts = [];
-      structuralProjectedPoints.forEach(item => {
-        const rgb = hexToRgb(item.node.color);
-        pointVerts.push(
-          toNdcX(item.sx), toNdcY(item.sy), toNdcZ(item.z),
-          rgb.r / 255, rgb.g / 255, rgb.b / 255,
-          Math.max(5.0, item.r * 2.0)
-        );
-      });
-      if (pointVerts.length > 0) {
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pointVerts), gl.DYNAMIC_DRAW);
+      const pointFloats = structuralProjectedPoints.length * 7;
+      if (pointFloats > 0) {
+        if (!st.pointBuf || st.pointBuf.length < pointFloats) {
+          st.pointBuf = new Float32Array(pointFloats);
+        }
+        let offset = 0;
+        for (let i = 0; i < structuralProjectedPoints.length; i++) {
+          const item = structuralProjectedPoints[i];
+          const rgbNorm = item.node.rgbNorm;
+          st.pointBuf[offset++] = toNdcX(item.sx);
+          st.pointBuf[offset++] = toNdcY(item.sy);
+          st.pointBuf[offset++] = toNdcZ(item.z);
+          st.pointBuf[offset++] = rgbNorm[0];
+          st.pointBuf[offset++] = rgbNorm[1];
+          st.pointBuf[offset++] = rgbNorm[2];
+          st.pointBuf[offset++] = Math.max(5.0, item.r * 2.0);
+        }
+        gl.bufferData(gl.ARRAY_BUFFER, st.pointBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
         bindAttribs();
         gl.uniform1f(st.uPointMode, 1.0);
         gl.uniform1f(st.uAlpha, 1.0);
-        gl.drawArrays(gl.POINTS, 0, pointVerts.length / 7);
+        gl.drawArrays(gl.POINTS, 0, offset / 7);
       }
       return true;
     }
@@ -2191,10 +2337,9 @@ __JSON_ISLAND__
       const canvas = document.getElementById("structural-3d-canvas");
       if (!canvas) return;
 
-      buildStructuralGeometry();
-
       if (!structuralInitialized) {
-        structuralWebGLAvailable = detectWebGLSupport();
+        buildStructuralGeometry();
+        structuralWebGLAvailable = Boolean(ensureStructuralWebGL(canvas.width, canvas.height));
         structuralUseWebGL = structuralWebGLAvailable;
         updateStructuralRendererBadge();
 
@@ -2277,16 +2422,14 @@ __JSON_ISLAND__
       structuralRotX = 0.32;
       structuralRotY = -0.55;
       structuralZoom = 1.0;
-      structuralPanX = 0.0;
-      structuralPanY = 0.0;
       drawStructural3D();
     }
 
-    function project3DPoint(pt, w, h) {
-      const cosY = Math.cos(structuralRotY);
-      const sinY = Math.sin(structuralRotY);
-      const cosX = Math.cos(structuralRotX);
-      const sinX = Math.sin(structuralRotX);
+    function project3DPoint(pt, w, h, trig) {
+      const cosY = trig ? trig.cosY : Math.cos(structuralRotY);
+      const sinY = trig ? trig.sinY : Math.sin(structuralRotY);
+      const cosX = trig ? trig.cosX : Math.cos(structuralRotX);
+      const sinX = trig ? trig.sinX : Math.sin(structuralRotX);
 
       const x1 = pt.x * cosY - pt.z * sinY;
       const z1 = pt.x * sinY + pt.z * cosY;
@@ -2299,11 +2442,74 @@ __JSON_ISLAND__
       const scale = (fov / depth) * structuralZoom;
 
       return {
-        sx: w / 2 + x1 * scale + structuralPanX,
-        sy: h / 2 + y2 * scale + structuralPanY,
+        sx: w / 2 + x1 * scale,
+        sy: h / 2 + y2 * scale,
         z: z2,
         scale: scale
       };
+    }
+
+    function drawStructural2DFallback(ctx, w, h, tokens) {
+      ctx.fillStyle = tokens.bgCard;
+      ctx.fillRect(0, 0, w, h);
+
+      const bondAlpha = isDarkMode ? 0.42 : 0.48;
+      structuralBonds.forEach(b => {
+        const pa = structuralProjectedPoints[b.a];
+        const pb = structuralProjectedPoints[b.b];
+        if (!pa || !pb) return;
+        const rgb = b.rgb || hexToRgb(b.color);
+        ctx.strokeStyle = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + bondAlpha + ")";
+        ctx.lineWidth = b.width;
+        ctx.beginPath();
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
+        ctx.stroke();
+      });
+    }
+
+    function drawStructuralHud(ctx, h, tokens, renderedWithWebGL) {
+      ctx.strokeStyle = tokens.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(24, h - 24);
+      ctx.lineTo(94, h - 24);
+      ctx.moveTo(24, h - 24);
+      ctx.lineTo(24, h - 94);
+      ctx.stroke();
+
+      ctx.fillStyle = tokens.textSecondary;
+      ctx.font = "10px 'IBM Plex Mono', monospace";
+      const modeTag = renderedWithWebGL ? "WEBGL" : "SOFTWARE_3D";
+      ctx.fillText("3D LOCUS CONFORMATION | " + modeTag + " | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
+    }
+
+    function drawStructuralLabels(ctx, items, tokens, drawCircles) {
+      const placedLabels = [];
+      items.forEach(item => {
+        const n = item.node;
+        if (drawCircles) {
+          ctx.beginPath();
+          ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
+          ctx.fillStyle = n.color;
+          ctx.fill();
+          ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
+          ctx.strokeStyle = tokens.textPrimary;
+          ctx.stroke();
+        }
+
+        if (n.kind !== "tss" && !n.isLead && n.kind !== "organ") return;
+        const lx = item.sx + item.r + 5;
+        const ly = item.sy + 3;
+        const overlaps = placedLabels.some(pl => Math.abs(pl.x - lx) < 78 && Math.abs(pl.y - ly) < 13);
+        if (overlaps) return;
+
+        placedLabels.push({ x: lx, y: ly });
+        ctx.fillStyle = tokens.textPrimary;
+        ctx.font = "10px 'IBM Plex Mono', monospace";
+        const shortLbl = n.label.length > 22 ? n.label.substring(0, 20) + ".." : n.label;
+        ctx.fillText(shortLbl, lx, ly);
+      });
     }
 
     function drawStructural3D() {
@@ -2315,9 +2521,15 @@ __JSON_ISLAND__
       const tokens = activeThemeTokens();
       const w = canvas.width;
       const h = canvas.height;
+      const trig = {
+        cosY: Math.cos(structuralRotY),
+        sinY: Math.sin(structuralRotY),
+        cosX: Math.cos(structuralRotX),
+        sinX: Math.sin(structuralRotX)
+      };
 
       structuralProjectedPoints = structuralNodes.map((n, idx) => {
-        const proj = project3DPoint(n, w, h);
+        const proj = project3DPoint(n, w, h, trig);
         return {
           idx: idx,
           node: n,
@@ -2339,78 +2551,33 @@ __JSON_ISLAND__
       }
 
       if (!renderedWithWebGL) {
-        // Deterministic 2D software 3D projection fallback
-        ctx.fillStyle = tokens.bgCard;
-        ctx.fillRect(0, 0, w, h);
-
-        structuralBonds.forEach(b => {
-          const pa = structuralProjectedPoints[b.a];
-          const pb = structuralProjectedPoints[b.b];
-          if (!pa || !pb) return;
-          const rgb = hexToRgb(b.color);
-          ctx.strokeStyle = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + (isDarkMode ? 0.42 : 0.48) + ")";
-          ctx.lineWidth = b.width;
-          ctx.beginPath();
-          ctx.moveTo(pa.sx, pa.sy);
-          ctx.lineTo(pb.sx, pb.sy);
-          ctx.stroke();
-        });
+        drawStructural2DFallback(ctx, w, h, tokens);
       }
 
-      // Subtle coordinate reference axes HUD
-      ctx.strokeStyle = tokens.gridLine;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(24, h - 24);
-      ctx.lineTo(94, h - 24);
-      ctx.moveTo(24, h - 24);
-      ctx.lineTo(24, h - 94);
-      ctx.stroke();
+      drawStructuralHud(ctx, h, tokens, renderedWithWebGL);
 
-      ctx.fillStyle = tokens.textSecondary;
-      ctx.font = "10px 'IBM Plex Mono', monospace";
-      const modeTag = renderedWithWebGL ? "WEBGL" : "SOFTWARE_3D";
-      ctx.fillText("3D LOCUS CONFORMATION | " + modeTag + " | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
-
-      // Depth-sort nodes back-to-front for 2D fallback & screen-space label collision culling
-      const sorted = [...structuralProjectedPoints].sort((a, b) => b.z - a.z);
-      const placedLabels = [];
-      sorted.forEach(item => {
-        const n = item.node;
-        if (!renderedWithWebGL) {
-          ctx.beginPath();
-          ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
-          ctx.fillStyle = n.color;
-          ctx.fill();
-          ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
-          ctx.strokeStyle = tokens.textPrimary;
-          ctx.stroke();
-        }
-
-        if (n.kind === "tss" || n.isLead || n.kind === "organ") {
-          const lx = item.sx + item.r + 5;
-          const ly = item.sy + 3;
-          const overlaps = placedLabels.some(pl => Math.abs(pl.x - lx) < 78 && Math.abs(pl.y - ly) < 13);
-          if (!overlaps) {
-            placedLabels.push({ x: lx, y: ly });
-            ctx.fillStyle = tokens.textPrimary;
-            ctx.font = "10px 'IBM Plex Mono', monospace";
-            const shortLbl = n.label.length > 22 ? n.label.substring(0, 20) + ".." : n.label;
-            ctx.fillText(shortLbl, lx, ly);
-          }
-        }
-      });
+      // Depth-sort back-to-front; in WebGL mode only label-eligible nodes need sorting
+      const toSort = renderedWithWebGL
+        ? structuralProjectedPoints.filter(p => p.node.kind === "tss" || p.node.isLead || p.node.kind === "organ")
+        : [...structuralProjectedPoints];
+      toSort.sort((a, b) => b.z - a.z);
+      drawStructuralLabels(ctx, toSort, tokens, !renderedWithWebGL);
     }
 
     function handleStructuralHover(evt) {
       const canvas = document.getElementById("structural-3d-canvas");
+      if (!canvas) return;
       const tooltip = document.getElementById("structural-3d-tooltip");
       const readout = document.getElementById("structural-selected-Readout");
-      if (!canvas) return;
 
       const rect = canvas.getBoundingClientRect();
       const mx = (evt.clientX - rect.left) * (canvas.width / (rect.width || canvas.width));
       const my = (evt.clientY - rect.top) * (canvas.height / (rect.height || canvas.height));
+      if (mx < 0 || mx > canvas.width || my < 0 || my > canvas.height) {
+        if (tooltip && lastHoveredStructuralNode) tooltip.classList.add("hidden");
+        lastHoveredStructuralNode = null;
+        return;
+      }
 
       let hit = null;
       for (let i = 0; i < structuralProjectedPoints.length; i++) {
@@ -2423,22 +2590,30 @@ __JSON_ISLAND__
         }
       }
 
-      if (hit) {
-        if (tooltip) {
-          tooltip.classList.remove("hidden");
-          tooltip.style.left = Math.min(rect.width - 220, Math.max(10, evt.clientX - rect.left + 14)) + "px";
-          tooltip.style.top = Math.max(10, evt.clientY - rect.top - 10) + "px";
-          tooltip.innerHTML =
-            '<div style="font-weight: 600; color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</div>' +
-            '<div class="font-mono">' + escapeHtml(hit.node.detail) + '</div>';
-        }
-        if (readout) {
-          readout.innerHTML =
-            '<strong style="color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</strong><br>' +
-            escapeHtml(hit.node.detail);
-        }
-      } else if (tooltip) {
-        tooltip.classList.add("hidden");
+      if (!hit) {
+        if (tooltip) tooltip.classList.add("hidden");
+        lastHoveredStructuralNode = null;
+        return;
+      }
+
+      if (tooltip) {
+        tooltip.classList.remove("hidden");
+        tooltip.style.left = Math.min(rect.width - 220, Math.max(10, evt.clientX - rect.left + 14)) + "px";
+        tooltip.style.top = Math.max(10, evt.clientY - rect.top - 10) + "px";
+      }
+
+      if (hit.node === lastHoveredStructuralNode) return;
+      lastHoveredStructuralNode = hit.node;
+
+      if (tooltip) {
+        tooltip.innerHTML =
+          '<div style="font-weight: 600; color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</div>' +
+          '<div class="font-mono">' + escapeHtml(hit.node.detail) + '</div>';
+      }
+      if (readout) {
+        readout.innerHTML =
+          '<strong style="color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</strong><br>' +
+          escapeHtml(hit.node.detail);
       }
     }
 
@@ -2457,82 +2632,84 @@ __JSON_ISLAND__
     // -------------------------------------------------------------
     // 7. ORGAN SYSTEM CONCENTRATION MATRIX & BREAKDOWN (Section 5)
     // -------------------------------------------------------------
+    function renderOrganHeatmap(heatmapWrap, systems, maxMed, tokens) {
+      if (systems.length === 0) {
+        heatmapWrap.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No organ system expression breakdown available for this query.</div>';
+        return;
+      }
+
+      const maxPeak = Math.max(...systems.map(s => s.max_tpm || s.median_tpm), 1.0);
+      const cellW = 210;
+      const rowH = 26;
+      const leftW = 240;
+      const svgW = leftW + cellW * 3 + 30;
+      const svgH = 36 + systems.length * (rowH + 4);
+
+      const parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width: 100%; height: auto; display: block; background: transparent;">'
+      ];
+      const cols = ["System Median TPM", "Peak Tissue TPM", "Tissue Coverage"];
+      cols.forEach((cName, ci) => {
+        parts.push('<text x="' + (leftW + ci * cellW + (cellW - 8) / 2) + '" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">' + cName + '</text>');
+      });
+
+      systems.forEach((s, ri) => {
+        const y = 30 + ri * (rowH + 4);
+        const nMed = s.median_tpm / maxMed;
+        const nPeak = (s.max_tpm || s.median_tpm) / maxPeak;
+        const nCount = Math.min(1, s.tissue_count / 13);
+
+        parts.push('<text x="' + (leftW - 14) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" font-family="var(--font-sans)" font-size="11" font-weight="500" fill="' + tokens.textPrimary + '">' + escapeHtml(s.name) + '</text>');
+
+        const vals = [
+          { bg: heatmapGradientColor(nMed), norm: nMed, txt: s.median_tpm.toFixed(2) + " TPM" },
+          { bg: heatmapGradientColor(nPeak), norm: nPeak, txt: (s.max_tpm || s.median_tpm).toFixed(2) + " TPM" },
+          { bg: heatmapGradientColor(nCount), norm: nCount, txt: s.tissue_count + " sites" }
+        ];
+        vals.forEach((cell, ci) => {
+          const cx = leftW + ci * cellW;
+          const txtColor = (!isDarkMode && cell.norm >= 0.28) ? "#FFFFFF" : tokens.textPrimary;
+          parts.push(
+            '<rect x="' + cx + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + rowH + '" rx="4" fill="' + cell.bg + '" stroke="' + tokens.border + '" stroke-width="1" />',
+            '<text x="' + (cx + (cellW - 8) / 2) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + txtColor + '">' + escapeHtml(cell.txt) + '</text>'
+          );
+        });
+      });
+
+      parts.push('</svg>');
+      heatmapWrap.innerHTML = parts.join("");
+    }
+
+    function renderOrganCards(grid, systems, maxMed) {
+      grid.innerHTML = "";
+      systems.forEach(s => {
+        const accent = semanticColorForOrganRatio(s.median_tpm / maxMed);
+        const card = document.createElement("div");
+        card.className = "bento-cell";
+        const tissueTags = (s.tissues || []).map(t => '<span class="organ-tissue-tag">' + escapeHtml(t) + '</span>').join("");
+        card.innerHTML =
+          '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">' +
+            '<h3 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: ' + accent + ';">' + escapeHtml(s.name) + '</h3>' +
+            '<span class="status-badge status-nominal">' + escapeHtml(s.tissue_count) + ' tissues</span>' +
+          '</div>' +
+          '<div style="display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem;">' +
+            '<span class="font-mono" style="font-size: 1.5rem; font-weight: 700;">' + escapeHtml(s.median_tpm) + '</span>' +
+            '<span class="font-mono text-muted" style="font-size: 0.75rem;">System Median TPM (Peak: ' + escapeHtml(s.max_tpm !== undefined ? s.max_tpm : s.median_tpm) + ')</span>' +
+          '</div>' +
+          '<div class="organ-tag-list">' + tissueTags + '</div>';
+        grid.appendChild(card);
+      });
+    }
+
     function renderOrganSystems() {
       const grid = document.getElementById("organ-systems-grid");
       const heatmapWrap = document.getElementById("organ-heatmap-container");
       const systems = gtexData.organ_systems || [];
       const tokens = activeThemeTokens();
+      const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
 
-      if (heatmapWrap) {
-        if (systems.length === 0) {
-          heatmapWrap.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No organ system expression breakdown available for this query.</div>';
-        } else {
-          const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
-          const maxPeak = Math.max(...systems.map(s => s.max_tpm || s.median_tpm), 1.0);
-          const cellW = 210;
-          const rowH = 26;
-          const leftW = 240;
-          const svgW = leftW + cellW * 3 + 30;
-          const svgH = 36 + systems.length * (rowH + 4);
-
-          let hSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width: 100%; height: auto; display: block; background: transparent;">';
-          const cols = ["System Median TPM", "Peak Tissue TPM", "Tissue Coverage"];
-          cols.forEach((cName, ci) => {
-            hSvg += '<text x="' + (leftW + ci * cellW + (cellW - 8) / 2) + '" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">' + cName + '</text>';
-          });
-
-          systems.forEach((s, ri) => {
-            const y = 30 + ri * (rowH + 4);
-            const nMed = s.median_tpm / maxMed;
-            const nPeak = (s.max_tpm || s.median_tpm) / maxPeak;
-            const nCount = Math.min(1, s.tissue_count / 13);
-
-            const cMed = heatmapGradientColor(nMed);
-            const cPeak = heatmapGradientColor(nPeak);
-            const cCount = heatmapGradientColor(nCount);
-
-            hSvg += '<text x="' + (leftW - 14) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" font-family="var(--font-sans)" font-size="11" font-weight="500" fill="' + tokens.textPrimary + '">' + escapeHtml(s.name) + '</text>';
-
-            const vals = [
-              { bg: cMed, norm: nMed, txt: s.median_tpm.toFixed(2) + " TPM" },
-              { bg: cPeak, norm: nPeak, txt: (s.max_tpm || s.median_tpm).toFixed(2) + " TPM" },
-              { bg: cCount, norm: nCount, txt: s.tissue_count + " sites" }
-            ];
-            vals.forEach((cell, ci) => {
-              const cx = leftW + ci * cellW;
-              const txtColor = (!isDarkMode && cell.norm >= 0.28) ? "#FFFFFF" : tokens.textPrimary;
-              hSvg += '<rect x="' + cx + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + rowH + '" rx="4" fill="' + cell.bg + '" stroke="' + tokens.border + '" stroke-width="1" />';
-              hSvg += '<text x="' + (cx + (cellW - 8) / 2) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + txtColor + '">' + escapeHtml(cell.txt) + '</text>';
-            });
-          });
-
-          hSvg += '</svg>';
-          heatmapWrap.innerHTML = hSvg;
-        }
-      }
-
-      if (grid) {
-        grid.innerHTML = "";
-        const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
-        systems.forEach(s => {
-          const ratio = s.median_tpm / maxMed;
-          const accent = ratio >= 0.65 ? PALETTE.rose : (ratio >= 0.25 ? PALETTE.indigo : (ratio >= 0.1 ? PALETTE.amber : PALETTE.teal));
-          const card = document.createElement("div");
-          card.className = "bento-cell";
-          const tissueTags = (s.tissues || []).map(t => '<span class="organ-tissue-tag">' + escapeHtml(t) + '</span>').join("");
-          card.innerHTML =
-            '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">' +
-              '<h3 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: ' + accent + ';">' + escapeHtml(s.name) + '</h3>' +
-              '<span class="status-badge status-nominal">' + escapeHtml(s.tissue_count) + ' tissues</span>' +
-            '</div>' +
-            '<div style="display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem;">' +
-              '<span class="font-mono" style="font-size: 1.5rem; font-weight: 700;">' + escapeHtml(s.median_tpm) + '</span>' +
-              '<span class="font-mono text-muted" style="font-size: 0.75rem;">System Median TPM (Peak: ' + escapeHtml(s.max_tpm !== undefined ? s.max_tpm : s.median_tpm) + ')</span>' +
-            '</div>' +
-            '<div class="organ-tag-list">' + tissueTags + '</div>';
-          grid.appendChild(card);
-        });
-      }
+      if (heatmapWrap) renderOrganHeatmap(heatmapWrap, systems, maxMed, tokens);
+      if (grid) renderOrganCards(grid, systems, maxMed);
     }
 
     // -------------------------------------------------------------
@@ -2557,40 +2734,57 @@ __JSON_ISLAND__
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
 
-      const maxP = Math.max(...eqtls.map(e => e.neg_log10_p_value), 10.0) * 1.15;
-      const maxNES = Math.max(...eqtls.map(e => Math.abs(e.nes)), 1.0) * 1.2;
+      let rawMaxP = 10.0;
+      let rawMaxNES = 1.0;
+      for (let i = 0; i < eqtls.length; i++) {
+        const eq = eqtls[i];
+        if (eq.neg_log10_p_value > rawMaxP) rawMaxP = eq.neg_log10_p_value;
+        const absNes = Math.abs(eq.nes);
+        if (absNes > rawMaxNES) rawMaxNES = absNes;
+      }
+      const maxP = rawMaxP * 1.15;
+      const maxNES = rawMaxNES * 1.2;
       const threshP = 5.0;
       const threshY = padT + plotH - (threshP / maxP) * plotH;
 
       const scaleX = (nes) => padL + ((nes + maxNES) / (2 * maxNES)) * plotW;
       const scaleY = (lp) => padT + plotH - (lp / maxP) * plotH;
 
-      let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" style="width: 100%; height: auto; display: block; background: transparent;">';
+      const parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" style="width: 100%; height: auto; display: block; background: transparent;">'
+      ];
 
       // Subtle Axis Gridlines (#E7E5E4 in light mode, #292A30 in dark mode)
       for (let i = 0; i <= 4; i++) {
         const gy = padT + (i / 4) * plotH;
         const pValLabel = ((1 - i / 4) * maxP).toFixed(1);
-        svg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />';
-        svg += '<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + pValLabel + '</text>';
+        parts.push(
+          '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />',
+          '<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + pValLabel + '</text>'
+        );
       }
 
       for (let i = 0; i <= 4; i++) {
         const gx = padL + (i / 4) * plotW;
         const nesLabel = (-maxNES + (i / 4) * (2 * maxNES)).toFixed(2);
-        svg += '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />';
-        svg += '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + nesLabel + '</text>';
+        parts.push(
+          '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />',
+          '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + nesLabel + '</text>'
+        );
       }
 
       // Zero NES axis & Deep Rose Significance Threshold (p = 1e-5)
-      svg += '<line x1="' + scaleX(0).toFixed(1) + '" y1="' + padT + '" x2="' + scaleX(0).toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + PALETTE.amber + '" stroke-width="1.2" stroke-dasharray="3,3" />';
-      svg += '<line x1="' + padL + '" y1="' + threshY.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + threshY.toFixed(1) + '" stroke="' + PALETTE.rose + '" stroke-width="1.5" stroke-dasharray="4,4" />';
-      svg += '<text x="' + (padL + plotW - 6) + '" y="' + (threshY - 6).toFixed(1) + '" fill="' + PALETTE.rose + '" font-family="var(--font-mono)" font-size="10" font-weight="600" text-anchor="end">Significance Threshold (p = 1e-5)</text>';
+      parts.push(
+        '<line x1="' + scaleX(0).toFixed(1) + '" y1="' + padT + '" x2="' + scaleX(0).toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + PALETTE.amber + '" stroke-width="1.2" stroke-dasharray="3,3" />',
+        '<line x1="' + padL + '" y1="' + threshY.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + threshY.toFixed(1) + '" stroke="' + PALETTE.rose + '" stroke-width="1.5" stroke-dasharray="4,4" />',
+        '<text x="' + (padL + plotW - 6) + '" y="' + (threshY - 6).toFixed(1) + '" fill="' + PALETTE.rose + '" font-family="var(--font-mono)" font-size="10" font-weight="600" text-anchor="end">Significance Threshold (p = 1e-5)</text>'
+      );
 
+      const NL = String.fromCharCode(10);
       eqtls.forEach(e => {
         const cx = scaleX(e.nes);
         const cy = scaleY(e.neg_log10_p_value);
-        const fillCol = e.nes > 0 ? PALETTE.emerald : (e.nes < 0 ? PALETTE.rose : PALETTE.teal);
+        const fillCol = semanticColorForNes(e.nes);
         const r = e.is_lead ? 6.0 : 4.2;
         const strokeAttr = e.is_lead
           ? ' stroke="' + PALETTE.indigo + '" stroke-width="2"'
@@ -2602,34 +2796,39 @@ __JSON_ISLAND__
           "p-value: " + e.p_value.toExponential(2) + " (-log10: " + e.neg_log10_p_value + ")",
           "TSS Distance: " + e.tss_distance + " bp",
           "Lead: " + e.is_lead
-        ].join(String.fromCharCode(10));
+        ].join(NL);
 
-        svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fillCol + '"' + strokeAttr + ' data-rsid="' + escapeHtml(e.rs_id) + '">' +
-               '<title>' + escapeHtml(tip) + '</title>' +
-               '</circle>';
+        parts.push(
+          '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fillCol + '"' + strokeAttr + ' data-rsid="' + escapeHtml(e.rs_id) + '">' +
+          '<title>' + escapeHtml(tip) + '</title>' +
+          '</circle>'
+        );
       });
 
-      svg += '<text x="' + (padL + plotW / 2) + '" y="' + (h - 14) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">Normalized Effect Size (NES Slope)</text>';
-      svg += '<text x="20" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '" transform="rotate(-90 20 ' + (padT + plotH / 2) + ')">-log10(p-value)</text>';
-
-      svg += '</svg>';
-      container.innerHTML = svg;
+      parts.push(
+        '<text x="' + (padL + plotW / 2) + '" y="' + (h - 14) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">Normalized Effect Size (NES Slope)</text>',
+        '<text x="20" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '" transform="rotate(-90 20 ' + (padT + plotH / 2) + ')">-log10(p-value)</text>',
+        '</svg>'
+      );
+      container.innerHTML = parts.join("");
     }
 
     // -------------------------------------------------------------
     // 9. TABULAR DATA EXPLORER & CSV EXPORT (Section 4)
     // -------------------------------------------------------------
-    function renderTable() {
-      const searchEl = document.getElementById("table-search");
-      const selectEl = document.getElementById("table-dataset-select");
-      const thead = document.getElementById("table-thead");
-      const tbody = document.getElementById("table-tbody");
-      if (!thead || !tbody) return;
+    let lastRenderedTableDataset = null;
+    let tableSearchTimer = null;
 
-      const q = searchEl ? searchEl.value.toLowerCase().trim() : "";
-      const dataset = selectEl ? selectEl.value : "expression";
+    function debouncedRenderTable() {
+      if (tableSearchTimer) clearTimeout(tableSearchTimer);
+      tableSearchTimer = setTimeout(() => {
+        tableSearchTimer = null;
+        renderTable();
+      }, 120);
+    }
 
-      if (dataset === "expression") {
+    function renderExpressionTable(q, thead, tbody, updateHeader) {
+      if (updateHeader) {
         thead.innerHTML =
           '<tr>' +
             '<th class="num">Rank</th>' +
@@ -2638,20 +2837,24 @@ __JSON_ISLAND__
             '<th class="num text-right">Median TPM</th>' +
             '<th class="num text-right">log2(TPM + 1)</th>' +
           '</tr>';
-        const filtered = (gtexData.expression || []).filter(t =>
-          t.tissue_name.toLowerCase().includes(q) ||
-          t.organ_system.toLowerCase().includes(q)
-        );
-        tbody.innerHTML = filtered.map(t =>
-          '<tr>' +
-            '<td class="num text-muted">' + escapeHtml(t.rank) + '</td>' +
-            '<td><strong>' + escapeHtml(t.tissue_name) + '</strong></td>' +
-            '<td><span class="status-badge status-nominal">' + escapeHtml(t.organ_system) + '</span></td>' +
-            '<td class="num text-right"><strong class="text-teal">' + t.median_tpm.toFixed(2) + '</strong></td>' +
-            '<td class="num text-right text-muted">' + t.log2_tpm.toFixed(2) + '</td>' +
-          '</tr>'
-        ).join("");
-      } else {
+      }
+      const allRows = gtexData.expression || [];
+      const filtered = q
+        ? allRows.filter(t => t.tissue_name.toLowerCase().includes(q) || t.organ_system.toLowerCase().includes(q))
+        : allRows;
+      tbody.innerHTML = filtered.map(t =>
+        '<tr>' +
+          '<td class="num text-muted">' + escapeHtml(t.rank) + '</td>' +
+          '<td><strong>' + escapeHtml(t.tissue_name) + '</strong></td>' +
+          '<td><span class="status-badge status-nominal">' + escapeHtml(t.organ_system) + '</span></td>' +
+          '<td class="num text-right"><strong class="text-teal">' + t.median_tpm.toFixed(2) + '</strong></td>' +
+          '<td class="num text-right text-muted">' + t.log2_tpm.toFixed(2) + '</td>' +
+        '</tr>'
+      ).join("");
+    }
+
+    function renderEqtlTable(q, thead, tbody, updateHeader) {
+      if (updateHeader) {
         thead.innerHTML =
           '<tr>' +
             '<th>Variant (rsID)</th>' +
@@ -2662,23 +2865,44 @@ __JSON_ISLAND__
             '<th class="num text-right">NES Slope</th>' +
             '<th class="text-center">State</th>' +
           '</tr>';
-        const filtered = (gtexData.eqtls || []).filter(e =>
-          e.rs_id.toLowerCase().includes(q) ||
-          e.tissue_name.toLowerCase().includes(q) ||
-          e.variant_id.toLowerCase().includes(q)
-        );
-        tbody.innerHTML = filtered.map(e => {
-          const nesClass = e.nes > 0 ? 'text-emerald' : (e.nes < 0 ? 'text-rose' : 'text-muted');
-          return '<tr>' +
-            '<td class="num"><strong>' + escapeHtml(e.rs_id) + '</strong></td>' +
-            '<td>' + escapeHtml(e.tissue_name) + '</td>' +
-            '<td class="num text-muted">' + escapeHtml(e.chromosome) + ':' + escapeHtml(e.position) + '</td>' +
-            '<td class="num text-right">' + e.p_value.toExponential(2) + '</td>' +
-            '<td class="num text-right"><strong>' + e.neg_log10_p_value.toFixed(2) + '</strong></td>' +
-            '<td class="num text-right"><strong class="' + nesClass + '">' + (e.nes > 0 ? '+' : '') + e.nes.toFixed(3) + '</strong></td>' +
-            '<td class="text-center">' + (e.is_lead ? '<span class="status-badge status-indigo">LEAD</span>' : '<span class="font-mono text-muted">NOMINAL</span>') + '</td>' +
-          '</tr>';
-        }).join("");
+      }
+      const allRows = gtexData.eqtls || [];
+      const filtered = q
+        ? allRows.filter(e =>
+            e.rs_id.toLowerCase().includes(q) ||
+            e.tissue_name.toLowerCase().includes(q) ||
+            e.variant_id.toLowerCase().includes(q)
+          )
+        : allRows;
+      tbody.innerHTML = filtered.map(e =>
+        '<tr>' +
+          '<td class="num"><strong>' + escapeHtml(e.rs_id) + '</strong></td>' +
+          '<td>' + escapeHtml(e.tissue_name) + '</td>' +
+          '<td class="num text-muted">' + escapeHtml(e.chromosome) + ':' + escapeHtml(e.position) + '</td>' +
+          '<td class="num text-right">' + e.p_value.toExponential(2) + '</td>' +
+          '<td class="num text-right"><strong>' + e.neg_log10_p_value.toFixed(2) + '</strong></td>' +
+          '<td class="num text-right"><strong class="' + nesTextClass(e.nes) + '">' + (e.nes > 0 ? '+' : '') + e.nes.toFixed(3) + '</strong></td>' +
+          '<td class="text-center">' + (e.is_lead ? '<span class="status-badge status-indigo">LEAD</span>' : '<span class="font-mono text-muted">NOMINAL</span>') + '</td>' +
+        '</tr>'
+      ).join("");
+    }
+
+    function renderTable() {
+      const searchEl = document.getElementById("table-search");
+      const selectEl = document.getElementById("table-dataset-select");
+      const thead = document.getElementById("table-thead");
+      const tbody = document.getElementById("table-tbody");
+      if (!thead || !tbody) return;
+
+      const q = searchEl ? searchEl.value.toLowerCase().trim() : "";
+      const dataset = selectEl ? selectEl.value : "expression";
+      const updateHeader = dataset !== lastRenderedTableDataset;
+      lastRenderedTableDataset = dataset;
+
+      if (dataset === "expression") {
+        renderExpressionTable(q, thead, tbody, updateHeader);
+      } else {
+        renderEqtlTable(q, thead, tbody, updateHeader);
       }
     }
 
@@ -2694,19 +2918,19 @@ __JSON_ISLAND__
       const selectEl = document.getElementById("table-dataset-select");
       const dataset = selectEl ? selectEl.value : "expression";
       const NL = String.fromCharCode(10);
-      let csv = "";
+      const rows = [];
       if (dataset === "expression") {
-        csv = "Rank,Tissue_Site,Organ_System,Median_TPM,Log2_TPM" + NL;
+        rows.push("Rank,Tissue_Site,Organ_System,Median_TPM,Log2_TPM");
         (gtexData.expression || []).forEach(t => {
-          csv += [t.rank, t.tissue_name, t.organ_system, t.median_tpm, t.log2_tpm].map(csvCell).join(",") + NL;
+          rows.push([t.rank, t.tissue_name, t.organ_system, t.median_tpm, t.log2_tpm].map(csvCell).join(","));
         });
       } else {
-        csv = "Variant_ID,rsID,Tissue,Chromosome,Position,p_value,neg_log10_p_value,NES,Lead_Variant" + NL;
+        rows.push("Variant_ID,rsID,Tissue,Chromosome,Position,p_value,neg_log10_p_value,NES,Lead_Variant");
         (gtexData.eqtls || []).forEach(e => {
-          csv += [e.variant_id, e.rs_id, e.tissue_name, e.chromosome, e.position, e.p_value, e.neg_log10_p_value, e.nes, e.is_lead].map(csvCell).join(",") + NL;
+          rows.push([e.variant_id, e.rs_id, e.tissue_name, e.chromosome, e.position, e.p_value, e.neg_log10_p_value, e.nes, e.is_lead].map(csvCell).join(","));
         });
       }
-      window.__lastExportedCSV = csv;
+      const csv = rows.join(NL) + NL;
       if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
@@ -2726,27 +2950,7 @@ __JSON_ISLAND__
     // -------------------------------------------------------------
     // 10. DYNAMIC INCREMENTAL STATE UPDATES & LIVE SSE STREAMING
     // -------------------------------------------------------------
-    function updateDashboardData(newPayload) {
-      if (!newPayload || typeof newPayload !== "object") return;
-
-      // Preserve user viewport state, scroll position, active tab, and camera/pan/zoom
-      const savedScrollX = typeof window !== "undefined" ? window.scrollX : 0;
-      const savedScrollY = typeof window !== "undefined" ? window.scrollY : 0;
-
-      gtexData = Object.assign({}, gtexData, newPayload, {
-        metadata: Object.assign({}, gtexData.metadata || {}, newPayload.metadata || {}),
-        metrics: Object.assign({}, gtexData.metrics || {}, newPayload.metrics || {}),
-        validation: Object.assign({}, gtexData.validation || {}, newPayload.validation || {}),
-        citation: Object.assign({}, gtexData.citation || {}, newPayload.citation || {})
-      });
-      const dataScript = document.getElementById("gtex-dashboard-data");
-      if (dataScript) {
-        dataScript.textContent = JSON.stringify(gtexData);
-      }
-
-      const meta = gtexData.metadata || {};
-      const metrics = gtexData.metrics || {};
-
+    function syncDashboardSummaryDom(meta, metrics) {
       const setText = (id, val) => {
         const el = document.getElementById(id);
         if (el && val !== undefined && val !== null) el.textContent = String(val);
@@ -2757,10 +2961,7 @@ __JSON_ISLAND__
       setText("header-tau-badge", metrics.specificity_category);
       const tauBadge = document.getElementById("header-tau-badge");
       if (tauBadge && metrics.tau_index !== undefined && metrics.tau_index !== null) {
-        const tv = Number(metrics.tau_index);
-        tauBadge.className = tv >= 0.85
-          ? "status-badge status-critical"
-          : (tv >= 0.50 ? "status-badge status-warning" : "status-badge status-nominal");
+        tauBadge.className = tauBadgeClassForValue(Number(metrics.tau_index));
       }
       setText("header-gene-name", meta.gene_name);
       setText("header-gencode-id", meta.gencode_id);
@@ -2792,25 +2993,55 @@ __JSON_ISLAND__
       setText("footer-gencode-id", meta.gencode_id);
       setText("footer-dataset", meta.dataset);
       setText("footer-gencode-ver", meta.gencode_version);
+    }
 
-      // Update physics node radii/metrics in-place without resetting positions
-      if (physicsInitialized && physicsNodes.length > 0) {
-        const exprById = {};
-        (gtexData.expression || []).forEach(t => { exprById["tissue_" + t.tissue_id] = t; });
-        const maxTpm = Math.max(...(gtexData.expression || []).map(t => t.median_tpm), 1.0);
-        physicsNodes.forEach(n => {
-          if (n.type === "tissue" && exprById[n.id]) {
-            const t = exprById[n.id];
-            n.median_tpm = t.median_tpm;
-            n.log2_tpm = t.log2_tpm;
-            n.rank = t.rank;
-            n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
-            n.color = semanticColorForTissue(t, maxTpm);
-          }
-        });
+    function syncPhysicsNodeMetrics() {
+      if (!physicsInitialized || physicsNodes.length === 0) return;
+      const exprById = {};
+      const expression = gtexData.expression || [];
+      expression.forEach(t => { exprById["tissue_" + t.tissue_id] = t; });
+      const maxTpm = Math.max(...expression.map(t => t.median_tpm), 1.0);
+      physicsNodes.forEach(n => {
+        if (n.type === "tissue" && exprById[n.id]) {
+          const t = exprById[n.id];
+          n.median_tpm = t.median_tpm;
+          n.log2_tpm = t.log2_tpm;
+          n.rank = t.rank;
+          n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
+          n.color = semanticColorForTissue(t, maxTpm);
+        }
+      });
+      physicsEdges.forEach(e => {
+        e.color = e.source.color;
+        e.rgb = hexToRgb(e.color);
+      });
+      wakePhysicsLoop();
+    }
+
+    function updateDashboardData(newPayload) {
+      if (!newPayload || typeof newPayload !== "object") return;
+
+      // Preserve user viewport state, scroll position, active tab, and camera/pan/zoom
+      const savedScrollX = typeof window !== "undefined" ? window.scrollX : 0;
+      const savedScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+
+      gtexData = Object.assign({}, gtexData, newPayload, {
+        metadata: Object.assign({}, gtexData.metadata || {}, newPayload.metadata || {}),
+        metrics: Object.assign({}, gtexData.metrics || {}, newPayload.metrics || {}),
+        validation: Object.assign({}, gtexData.validation || {}, newPayload.validation || {}),
+        citation: Object.assign({}, gtexData.citation || {}, newPayload.citation || {})
+      });
+      const dataScript = document.getElementById("gtex-dashboard-data");
+      if (dataScript) {
+        dataScript.textContent = JSON.stringify(gtexData);
       }
 
-      buildStructuralGeometry();
+      syncDashboardSummaryDom(gtexData.metadata || {}, gtexData.metrics || {});
+      syncPhysicsNodeMetrics();
+      if (structuralInitialized) {
+        buildStructuralGeometry();
+      }
+      markAllTabsDirty();
       rerenderActiveViews();
 
       if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
@@ -2820,35 +3051,33 @@ __JSON_ISLAND__
 
     function initLiveSSE() {
       if (typeof window === "undefined" || typeof EventSource === "undefined") return;
-      if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
-        const sseUrl = document.documentElement.getAttribute("data-sse-url");
-        if (!sseUrl) return;
-        try {
-          const source = new EventSource(sseUrl);
-          source.addEventListener("open", () => {
-            const badge = document.getElementById("header-sse-badge");
-            if (badge) {
-              badge.textContent = "MODE: LIVE_SSE_CONNECTED";
-              badge.className = "status-badge status-validated";
-            }
-          });
-          source.addEventListener("message", (evt) => {
-            try {
-              const incoming = JSON.parse(evt.data);
-              updateDashboardData(incoming);
-            } catch (err) {}
-          });
-          source.addEventListener("error", () => {
-            source.close();
-          });
-        } catch (e) {}
-      }
+      if (!window.location || (window.location.protocol !== "http:" && window.location.protocol !== "https:")) return;
+      const sseUrl = document.documentElement.getAttribute("data-sse-url");
+      if (!sseUrl) return;
+      try {
+        const source = new EventSource(sseUrl);
+        source.addEventListener("open", () => {
+          const badge = document.getElementById("header-sse-badge");
+          if (badge) {
+            badge.textContent = "MODE: LIVE_SSE_CONNECTED";
+            badge.className = "status-badge status-validated";
+          }
+        });
+        source.addEventListener("message", (evt) => {
+          try {
+            updateDashboardData(JSON.parse(evt.data));
+          } catch (err) {}
+        });
+        source.addEventListener("error", () => {
+          source.close();
+        });
+      } catch (e) {}
     }
 
     window.updateDashboardData = updateDashboardData;
     window.setThemeMode = setThemeMode;
 
-    initTheme();
+    initTheme(true);
     switchTab("expression");
     initLiveSSE();
   </script>
@@ -2856,36 +3085,87 @@ __JSON_ISLAND__
 </body>
 </html>"""
 
+_TEMPLATE_PLACEHOLDERS = (
+    "__JSON_ISLAND__",
+    "__PAGE_TITLE__",
+    "__GENE_SYMBOL__",
+    "__GENE_TYPE__",
+    "__TAU_CATEGORY__",
+    "__TAU_BADGE_CLASS__",
+    "__GENE_NAME__",
+    "__GENCODE_ID__",
+    "__COORDINATES__",
+    "__DATASET__",
+    "__GENCODE_VER__",
+    "__GENERATED_AT__",
+    "__SYSTEM_THEME__",
+    "__TOP_TISSUE__",
+    "__MAX_TPM__",
+    "__DYNAMIC_RATIO__",
+    "__TAU_INDEX__",
+    "__ACTIVE_TISSUES__",
+    "__TOTAL_TISSUES__",
+    "__TOTAL_EQTLS__",
+    "__TOP_LEAD_VARIANT__",
+    "__CITATION_TEXT__",
+    "__DISCLAIMER_TEXT__",
+)
+_TEMPLATE_PLACEHOLDER_RE = re.compile("|".join(re.escape(k) for k in _TEMPLATE_PLACEHOLDERS))
+
+
+def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
+    """Construct complete self-contained HTML dashboard strictly adhering to DESIGN.md."""
+    json_island = (
+        json.dumps(payload, allow_nan=False)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+    meta = payload["metadata"]
+    metrics = payload["metrics"]
+    gene_symbol = meta["gene_symbol"]
+    page_title = title or f"GTEx Expression & eQTL Atlas - {gene_symbol}"
+
     escaped_fields = {
         "__PAGE_TITLE__": page_title,
         "__GENE_SYMBOL__": gene_symbol,
-        "__GENE_TYPE__": payload["metadata"]["gene_type"],
-        "__TAU_CATEGORY__": payload["metrics"]["specificity_category"],
-        "__TAU_BADGE_CLASS__": tau_badge_class,
-        "__GENE_NAME__": payload["metadata"]["gene_name"],
-        "__GENCODE_ID__": gencode_id,
-        "__COORDINATES__": f"{payload['metadata']['chromosome']}:{payload['metadata']['start']}-{payload['metadata']['end']} ({payload['metadata']['strand']})",
-        "__DATASET__": payload["metadata"]["dataset"],
-        "__GENCODE_VER__": payload["metadata"]["gencode_version"],
-        "__GENERATED_AT__": payload["metadata"]["generated_at"],
+        "__GENE_TYPE__": meta["gene_type"],
+        "__TAU_CATEGORY__": metrics["specificity_category"],
+        "__TAU_BADGE_CLASS__": _tau_badge_class(float(metrics.get("tau_index", 0.0))),
+        "__GENE_NAME__": meta["gene_name"],
+        "__GENCODE_ID__": meta["gencode_id"],
+        "__COORDINATES__": f"{meta['chromosome']}:{meta['start']}-{meta['end']} ({meta['strand']})",
+        "__DATASET__": meta["dataset"],
+        "__GENCODE_VER__": meta["gencode_version"],
+        "__GENERATED_AT__": meta["generated_at"],
         "__SYSTEM_THEME__": payload.get("system_theme", "dark"),
-        "__TOP_TISSUE__": payload["metrics"]["top_tissue"],
-        "__MAX_TPM__": str(payload["metrics"]["max_tpm"]),
-        "__DYNAMIC_RATIO__": str(payload["metrics"].get("dynamic_ratio", 0.0)),
-        "__TAU_INDEX__": str(payload["metrics"]["tau_index"]),
-        "__ACTIVE_TISSUES__": str(payload["metrics"]["active_tissue_count"]),
-        "__TOTAL_TISSUES__": str(payload["metrics"]["total_tissues"]),
-        "__TOTAL_EQTLS__": str(payload["metrics"]["total_eqtls"]),
-        "__TOP_LEAD_VARIANT__": str(payload["metrics"].get("top_lead_variant", "None")),
+        "__TOP_TISSUE__": metrics["top_tissue"],
+        "__MAX_TPM__": str(metrics["max_tpm"]),
+        "__DYNAMIC_RATIO__": str(metrics.get("dynamic_ratio", 0.0)),
+        "__TAU_INDEX__": str(metrics["tau_index"]),
+        "__ACTIVE_TISSUES__": str(metrics["active_tissue_count"]),
+        "__TOTAL_TISSUES__": str(metrics["total_tissues"]),
+        "__TOTAL_EQTLS__": str(metrics["total_eqtls"]),
+        "__TOP_LEAD_VARIANT__": str(metrics.get("top_lead_variant", "None")),
         "__CITATION_TEXT__": payload["citation"]["text"],
-        "__DISCLAIMER_TEXT__": payload["citation"]["disclaimer"]
+        "__DISCLAIMER_TEXT__": payload["citation"]["disclaimer"],
     }
     replacements = {
         "__JSON_ISLAND__": json_island,
         **{k: html.escape(str(v), quote=True) for k, v in escaped_fields.items()},
     }
-    pattern = re.compile("|".join(re.escape(k) for k in replacements))
-    return pattern.sub(lambda m: replacements[m.group(0)], tmpl)
+    return _TEMPLATE_PLACEHOLDER_RE.sub(lambda m: replacements[m.group(0)], DASHBOARD_HTML_TEMPLATE)
+
+
+def _load_json_arg(path_str: str, flag_name: str):
+    path = pathlib.Path(path_str).expanduser()
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            return json.load(f)
+    except (FileNotFoundError, IsADirectoryError) as exc:
+        raise FileNotFoundError(f"{flag_name} file not found: {path}") from exc
 
 
 def main():
@@ -2902,28 +3182,14 @@ def main():
     args = parser.parse_args()
 
     try:
-        gene_path = pathlib.Path(args.gene_json).expanduser()
-        expr_path = pathlib.Path(args.expression_json).expanduser()
-        with open(gene_path, "r", encoding="utf-8-sig") as f:
-            gene_data = json.load(f)
-        with open(expr_path, "r", encoding="utf-8-sig") as f:
-            expression_data = json.load(f)
-
-        eqtl_data = None
-        if args.eqtl_json is not None:
-            eqtl_path = pathlib.Path(args.eqtl_json).expanduser()
-            if not eqtl_path.is_file():
-                raise FileNotFoundError(f"--eqtl_json file not found: {eqtl_path}")
-            with open(eqtl_path, "r", encoding="utf-8-sig") as f:
-                eqtl_data = json.load(f)
-
-        region_eqtl_data = None
-        if args.region_eqtl_json is not None:
-            reg_path = pathlib.Path(args.region_eqtl_json).expanduser()
-            if not reg_path.is_file():
-                raise FileNotFoundError(f"--region_eqtl_json file not found: {reg_path}")
-            with open(reg_path, "r", encoding="utf-8-sig") as f:
-                region_eqtl_data = json.load(f)
+        gene_data = _load_json_arg(args.gene_json, "--gene_json")
+        expression_data = _load_json_arg(args.expression_json, "--expression_json")
+        eqtl_data = _load_json_arg(args.eqtl_json, "--eqtl_json") if args.eqtl_json is not None else None
+        region_eqtl_data = (
+            _load_json_arg(args.region_eqtl_json, "--region_eqtl_json")
+            if args.region_eqtl_json is not None
+            else None
+        )
 
         ontology = load_ontology()
         payload = assemble_dashboard_payload(
@@ -2931,7 +3197,7 @@ def main():
             expression_data,
             eqtl_data=eqtl_data,
             region_eqtl_data=region_eqtl_data,
-            ontology=ontology
+            ontology=ontology,
         )
 
         html_content = generate_dashboard_html(payload, title=args.title)

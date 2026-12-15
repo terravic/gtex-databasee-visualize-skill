@@ -20,43 +20,28 @@ import json
 import logging
 import math
 import pathlib
+import statistics
 import sys
+
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import gtex_cli
 
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] [%(levelname)s] %(message)s")
 logger = logging.getLogger("visualize_expression")
 
+TAU_SPECIFIC_THRESHOLD = 0.85
+TAU_SELECTIVE_THRESHOLD = 0.50
+ACTIVE_TPM_THRESHOLD = 0.1
 
-def find_workspace_root() -> pathlib.Path:
-    """Locate the workspace root containing .licenses or SKILL_LICENSES.md."""
-    current = pathlib.Path(__file__).resolve().parent
-    for p in [current, current.parent, current.parent.parent, current.parent.parent.parent]:
-        if (p / "SKILL_LICENSES.md").exists() or (p / ".licenses").exists():
-            return p
-    return current.parent if (current.parent / "references").exists() else current.parent.parent
+find_workspace_root = gtex_cli.find_workspace_root
 
 
 def load_ontology() -> dict:
-    candidates = [
-        pathlib.Path(__file__).resolve().parent.parent / "references" / "tissue_ontology_mapping.json",
-        pathlib.Path(__file__).resolve().parent.parent.parent / "references" / "tissue_ontology_mapping.json",
-        find_workspace_root() / "references" / "tissue_ontology_mapping.json",
-        find_workspace_root() / "skills" / "gtex_databasee_visualize" / "references" / "tissue_ontology_mapping.json"
-    ]
-    for c in candidates:
-        if c.exists():
-            with open(c, "r", encoding="utf-8-sig") as f:
-                return json.load(f)
-    raise FileNotFoundError(f"tissue_ontology_mapping.json not found in {[str(c) for c in candidates]}")
-
-
-def _parse_nonneg_finite(raw, label: str) -> float:
-    """Parse a finite non-negative float, treating None as 0.0."""
-    if isinstance(raw, bool):
-        raise ValueError(f"Invalid {label}: {raw!r}")
-    val = 0.0 if raw is None else float(raw)
-    if not math.isfinite(val) or val < 0.0:
-        raise ValueError(f"Invalid {label}: {raw!r}")
-    return val
+    """Load canonical tissue mapping dictionary."""
+    return gtex_cli.load_tissue_ontology()
 
 
 def calculate_tau(expression_values: list[float]) -> float:
@@ -64,7 +49,7 @@ def calculate_tau(expression_values: list[float]) -> float:
 
     Formula: tau = sum(1 - (x_i / x_max)) / (N - 1)
     """
-    vals = [_parse_nonneg_finite(v, "expression value") for v in expression_values]
+    vals = [gtex_cli.parse_finite_float(v, "expression value", min_value=0.0) for v in expression_values]
     n = len(vals)
     if n <= 1:
         return 0.0
@@ -74,56 +59,37 @@ def calculate_tau(expression_values: list[float]) -> float:
         return 0.0
 
     total = sum(1.0 - (val / x_max) for val in vals)
-    tau = total / (n - 1)
-    return round(float(tau), 4)
+    return round(total / (n - 1), 4)
 
 
 def classify_tau(tau: float) -> str:
     """Assign classification label based on Yanai Tau score."""
-    if tau >= 0.85:
+    if tau >= TAU_SPECIFIC_THRESHOLD:
         return "Highly Tissue-Specific"
-    elif tau >= 0.50:
+    if tau >= TAU_SELECTIVE_THRESHOLD:
         return "Moderately Selective"
-    else:
-        return "Ubiquitous / Broadly Expressed"
+    return "Ubiquitous / Broadly Expressed"
 
 
 def calculate_dynamic_ratio(expression_values: list[float]) -> float:
     """Calculate maximum TPM divided by median of nonzero TPMs."""
-    vals = [_parse_nonneg_finite(v, "expression value") for v in expression_values]
-    non_zeros = sorted([v for v in vals if v > 0.0])
+    vals = [gtex_cli.parse_finite_float(v, "expression value", min_value=0.0) for v in expression_values]
+    non_zeros = [v for v in vals if v > 0.0]
     if not non_zeros:
         return 0.0
 
-    mid = len(non_zeros) // 2
-    if len(non_zeros) % 2 == 1:
-        median_nonzero = non_zeros[mid]
-    else:
-        median_nonzero = (non_zeros[mid - 1] + non_zeros[mid]) / 2.0
-
-    if median_nonzero <= 0.0:
-        return 0.0
-
-    return round(float(max(vals) / median_nonzero), 2)
+    return round(max(non_zeros) / statistics.median(non_zeros), 2)
 
 
-def process_expression_data(
-    input_records: list[dict],
-    ontology: dict,
-    gene_symbol: str = "Unknown",
-    gencode_id: str = "Unknown",
-    requested_tissues: list[str] | None = None
-) -> dict:
-    """Enrich median expression records with log2 transforms, organ systems, and metrics."""
+def _index_raw_expression(input_records: list[dict]) -> dict[str, float]:
     if not isinstance(input_records, list):
         raise ValueError(f"Expression records must be a list, got {type(input_records).__name__}")
 
-    # Build lookup of input records by tissue site detail ID
     raw_by_tissue: dict[str, float] = {}
-    for r in input_records:
-        if not isinstance(r, dict):
-            raise ValueError(f"Expected dict expression record, got {type(r).__name__}")
-        tid = r.get("tissueSiteDetailId")
+    for record in input_records:
+        if not isinstance(record, dict):
+            raise ValueError(f"Expected dict expression record, got {type(record).__name__}")
+        tid = record.get("tissueSiteDetailId")
         if tid is None:
             continue
         if not isinstance(tid, str):
@@ -131,13 +97,60 @@ def process_expression_data(
         tid = tid.strip()
         if not tid:
             continue
-        raw_by_tissue[tid] = _parse_nonneg_finite(r.get("median"), f"median TPM for {tid}")
+        raw_by_tissue[tid] = gtex_cli.parse_finite_float(
+            record.get("median"), f"median TPM for {tid}", min_value=0.0
+        )
+    return raw_by_tissue
+
+
+def _aggregate_organ_systems(
+    enriched_tissues: list[dict],
+    raw_values_by_tid: dict[str, float],
+) -> list[dict]:
+    # Organ system level aggregations (using unrounded tissue values for parity)
+    systems_map: dict[str, dict] = {}
+    for tissue in enriched_tissues:
+        sys_name = tissue["organ_system"]
+        group = systems_map.setdefault(
+            sys_name,
+            {"tissues": [], "values": [], "primary_color": tissue["color"]},
+        )
+        group["tissues"].append(tissue["tissue_name"])
+        group["values"].append(raw_values_by_tid[tissue["tissue_id"]])
+
+    organ_systems = []
+    for sys_name, group in systems_map.items():
+        vals = sorted(group["values"])
+        organ_systems.append({
+            "name": sys_name,
+            "tissue_count": len(vals),
+            "median_tpm": round(statistics.median(vals), 4),
+            "mean_tpm": round(statistics.fmean(vals), 4),
+            "max_tpm": round(vals[-1], 4),
+            "min_tpm": round(vals[0], 4),
+            "tissues": group["tissues"],
+            "primary_color": group["primary_color"],
+        })
+
+    organ_systems.sort(key=lambda s: (-s["median_tpm"], s["name"]))
+    return organ_systems
+
+
+def process_expression_data(
+    input_records: list[dict],
+    ontology: dict,
+    gene_symbol: str = "Unknown",
+    gencode_id: str = "Unknown",
+    requested_tissues: list[str] | None = None,
+) -> dict:
+    """Enrich median expression records with log2 transforms, organ systems, and metrics."""
+    raw_by_tissue = _index_raw_expression(input_records)
 
     # Restrict universe to explicitly requested tissues when filtered; avoid fabricating 0.0 for excluded sites
     if requested_tissues is not None:
-        target_tissues = list(dict.fromkeys(list(requested_tissues) + list(raw_by_tissue.keys())))
+        target_tissues = list(dict.fromkeys((*requested_tissues, *raw_by_tissue)))
     else:
-        target_tissues = list(ontology.keys()) + [tid for tid in raw_by_tissue if tid not in ontology]
+        target_tissues = [*ontology, *(tid for tid in raw_by_tissue if tid not in ontology)]
 
     enriched_tissues = []
     values_for_tau = []
@@ -148,7 +161,6 @@ def process_expression_data(
         meta = ontology.get(tid, {})
         values_for_tau.append(val)
         raw_values_by_tid[tid] = val
-        log2_val = round(math.log2(val + 1.0), 4)
         enriched_tissues.append({
             "tissue_id": tid,
             "tissue_name": meta.get("name", tid.replace("_", " ")),
@@ -156,66 +168,32 @@ def process_expression_data(
             "color": meta.get("color", "#64748B"),
             "uberon_id": meta.get("uberon_id", ""),
             "median_tpm": round(val, 4),
-            "log2_tpm": log2_val
+            "log2_tpm": round(math.log2(val + 1.0), 4),
         })
 
     # Sort tissues descending by raw expression for deterministic ranking
     enriched_tissues.sort(key=lambda t: (-raw_values_by_tid[t["tissue_id"]], t["tissue_name"]))
-    for idx, t in enumerate(enriched_tissues, start=1):
-        t["rank"] = idx
+    for idx, tissue in enumerate(enriched_tissues, start=1):
+        tissue["rank"] = idx
 
     # Calculate global metrics from unrounded finite values
     tau_score = calculate_tau(values_for_tau)
-    tau_category = classify_tau(tau_score)
-    dynamic_ratio = calculate_dynamic_ratio(values_for_tau)
-    max_tpm = round(max(values_for_tau), 4) if values_for_tau else 0.0
-    top_tissue = enriched_tissues[0]["tissue_name"] if enriched_tissues else "None"
-    active_count = sum(1 for v in values_for_tau if v >= 0.1)
-
-    # Organ system level aggregations (using unrounded tissue values for parity)
-    systems_map: dict[str, dict] = {}
-    for t in enriched_tissues:
-        sys_name = t["organ_system"]
-        if sys_name not in systems_map:
-            systems_map[sys_name] = {"tissues": [], "values": [], "colors": []}
-        systems_map[sys_name]["tissues"].append(t["tissue_name"])
-        systems_map[sys_name]["values"].append(raw_values_by_tid[t["tissue_id"]])
-        systems_map[sys_name]["colors"].append(t["color"])
-
-    organ_systems = []
-    for sys_name, data in systems_map.items():
-        vals = sorted(data["values"])
-        n = len(vals)
-        mid = n // 2
-        sys_median = vals[mid] if n % 2 == 1 else (vals[mid - 1] + vals[mid]) / 2.0
-        sys_mean = sum(vals) / n if n > 0 else 0.0
-        organ_systems.append({
-            "name": sys_name,
-            "tissue_count": n,
-            "median_tpm": round(sys_median, 4),
-            "mean_tpm": round(sys_mean, 4),
-            "max_tpm": round(max(vals), 4) if vals else 0.0,
-            "min_tpm": round(min(vals), 4) if vals else 0.0,
-            "tissues": data["tissues"],
-            "primary_color": data["colors"][0] if data["colors"] else "#64748B"
-        })
-
-    organ_systems.sort(key=lambda s: (-s["median_tpm"], s["name"]))
+    organ_systems = _aggregate_organ_systems(enriched_tissues, raw_values_by_tid)
 
     return {
         "gene_symbol": gene_symbol,
         "gencode_id": gencode_id,
         "metrics": {
             "tau_index": tau_score,
-            "specificity_category": tau_category,
-            "dynamic_ratio": dynamic_ratio,
-            "max_tpm": max_tpm,
-            "top_tissue": top_tissue,
-            "active_tissue_count": active_count,
-            "total_tissues": len(enriched_tissues)
+            "specificity_category": classify_tau(tau_score),
+            "dynamic_ratio": calculate_dynamic_ratio(values_for_tau),
+            "max_tpm": round(max(values_for_tau), 4) if values_for_tau else 0.0,
+            "top_tissue": enriched_tissues[0]["tissue_name"] if enriched_tissues else "None",
+            "active_tissue_count": sum(1 for v in values_for_tau if v >= ACTIVE_TPM_THRESHOLD),
+            "total_tissues": len(enriched_tissues),
         },
         "expression": enriched_tissues,
-        "organ_systems": organ_systems
+        "organ_systems": organ_systems,
     }
 
 
@@ -245,7 +223,6 @@ def render_svg_chart(data: dict) -> str:
         '    .label { font-size: 11px; fill: var(--text-main, #0f172a); text-anchor: end; dominant-baseline: middle; }',
         '    .val { font-size: 10px; fill: var(--text-muted, #64748b); dominant-baseline: middle; }',
         '    .title { font-size: 14px; font-weight: 600; fill: var(--text-main, #0f172a); }',
-        '    .grid { stroke: var(--border-color, #e2e8f0); stroke-width: 1; stroke-dasharray: 2,2; }',
         '  </style>',
         f'  <text x="{left_margin}" y="22" class="title">{gene_symbol} - Median Tissue Expression (TPM)</text>'
     ]
@@ -287,9 +264,6 @@ def main():
     args = parser.parse_args()
 
     input_path = pathlib.Path(args.input_json).expanduser()
-    if not input_path.is_file():
-        logger.error("Input file %s does not exist", input_path)
-        sys.exit(1)
 
     try:
         with open(input_path, "r", encoding="utf-8-sig") as f:

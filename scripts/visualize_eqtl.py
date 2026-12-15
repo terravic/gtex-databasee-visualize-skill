@@ -22,58 +22,48 @@ import math
 import pathlib
 import sys
 
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import gtex_cli
+
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] [%(levelname)s] %(message)s")
 logger = logging.getLogger("visualize_eqtl")
 
+MAX_NEG_LOG10_P = 300.0  # Cap underflow when p-value is 0 or subnormal
+EQTL_SIGNIFICANCE_THRESHOLD = 1e-5
 
-def find_workspace_root() -> pathlib.Path:
-    """Locate the workspace root containing .licenses or SKILL_LICENSES.md."""
-    current = pathlib.Path(__file__).resolve().parent
-    for p in [current, current.parent, current.parent.parent, current.parent.parent.parent]:
-        if (p / "SKILL_LICENSES.md").exists() or (p / ".licenses").exists():
-            return p
-    return current.parent if (current.parent / "references").exists() else current.parent.parent
+find_workspace_root = gtex_cli.find_workspace_root
 
 
 def load_ontology() -> dict:
-    candidates = [
-        pathlib.Path(__file__).resolve().parent.parent / "references" / "tissue_ontology_mapping.json",
-        pathlib.Path(__file__).resolve().parent.parent.parent / "references" / "tissue_ontology_mapping.json",
-        find_workspace_root() / "references" / "tissue_ontology_mapping.json",
-        find_workspace_root() / "skills" / "gtex_databasee_visualize" / "references" / "tissue_ontology_mapping.json"
-    ]
-    for c in candidates:
-        if c.exists():
-            with open(c, "r", encoding="utf-8-sig") as f:
-                return json.load(f)
-    raise FileNotFoundError(f"tissue_ontology_mapping.json not found in {[str(c) for c in candidates]}")
+    """Load canonical tissue mapping dictionary."""
+    return gtex_cli.load_tissue_ontology()
+
+
+def _empty_variant_record() -> dict:
+    return {"chromosome": "", "position": 0, "ref": "", "alt": "", "build": ""}
 
 
 def parse_variant_id(variant_id: str | None) -> dict:
     """Parse canonical GTEx variant identifier (e.g., chr6_31575200_C_T_b38)."""
     if not isinstance(variant_id, str) or not variant_id:
-        return {"chromosome": "", "position": 0, "ref": "", "alt": "", "build": ""}
+        return _empty_variant_record()
     parts = variant_id.split("_")
-    if len(parts) >= 4:
-        chrom = parts[0]
-        try:
-            pos = int(parts[1])
-        except ValueError:
-            pos = 0
-        ref = parts[2]
-        alt = parts[3]
-        build = parts[4] if len(parts) > 4 else "b38"
-        return {"chromosome": chrom, "position": pos, "ref": ref, "alt": alt, "build": build}
-    return {"chromosome": "", "position": 0, "ref": "", "alt": "", "build": ""}
-
-
-def _parse_finite(raw, default: float, label: str) -> float:
-    if isinstance(raw, bool):
-        raise ValueError(f"Invalid {label}: {raw!r}")
-    val = default if raw is None else float(raw)
-    if not math.isfinite(val):
-        raise ValueError(f"Invalid {label}: {raw!r}")
-    return val
+    if len(parts) < 4:
+        return _empty_variant_record()
+    try:
+        pos = int(parts[1])
+    except ValueError:
+        pos = 0
+    return {
+        "chromosome": parts[0],
+        "position": pos,
+        "ref": parts[2],
+        "alt": parts[3],
+        "build": parts[4] if len(parts) > 4 else "b38",
+    }
 
 
 def calculate_neg_log10(p_val: float) -> float:
@@ -81,96 +71,110 @@ def calculate_neg_log10(p_val: float) -> float:
     if isinstance(p_val, bool) or not isinstance(p_val, (int, float)) or not math.isfinite(p_val) or p_val < 0.0:
         raise ValueError(f"Invalid p-value: {p_val!r}")
     if p_val == 0.0:
-        return 300.0  # Cap underflow
+        return MAX_NEG_LOG10_P
     if p_val >= 1.0:
         return 0.0
-    return min(300.0, round(-math.log10(p_val), 4))
+    return min(MAX_NEG_LOG10_P, round(-math.log10(p_val), 4))
+
+
+def _parse_tss_distance(raw_tss, pos_v: int, default_start: int) -> int:
+    if raw_tss is None:
+        return int(pos_v - default_start) if default_start else 0
+    if isinstance(raw_tss, bool):
+        raise ValueError(f"Invalid tssDistance: {raw_tss!r}")
+    return int(raw_tss)
+
+
+def _classify_effect_direction(nes: float) -> str:
+    if nes > 0:
+        return "positive"
+    if nes < 0:
+        return "negative"
+    return "neutral"
+
+
+def _normalize_eqtl_record(
+    raw_record: dict,
+    ontology: dict,
+    default_chrom: str,
+    default_start: int,
+) -> dict:
+    if not isinstance(raw_record, dict):
+        raise ValueError(f"Expected dict eQTL record, got {type(raw_record).__name__}")
+
+    raw_vid = raw_record.get("variantId")
+    vid = "" if raw_vid is None else str(raw_vid)
+    parsed_v = parse_variant_id(vid)
+
+    p_val = gtex_cli.parse_finite_float(raw_record.get("pValue"), "pValue", default=1.0)
+    neg_log10 = calculate_neg_log10(p_val)
+    nes = gtex_cli.parse_finite_float(raw_record.get("nes"), "nes", default=0.0)
+    maf = gtex_cli.parse_finite_float(raw_record.get("maf"), "maf", default=0.0)
+
+    raw_tid = raw_record.get("tissueSiteDetailId")
+    tid = "" if raw_tid is None else str(raw_tid)
+    tissue_meta = ontology.get(tid, {})
+
+    chrom_v = parsed_v["chromosome"] or default_chrom
+    pos_v = parsed_v["position"] if parsed_v["chromosome"] else default_start
+
+    return {
+        "variant_id": vid,
+        "rs_id": str(raw_record.get("snpId") or raw_record.get("rsId") or vid),
+        "gene_symbol": "" if raw_record.get("geneSymbol") is None else str(raw_record.get("geneSymbol")),
+        "gencode_id": "" if raw_record.get("gencodeId") is None else str(raw_record.get("gencodeId")),
+        "chromosome": chrom_v,
+        "position": pos_v,
+        "ref_allele": parsed_v["ref"],
+        "alt_allele": parsed_v["alt"],
+        "tissue_id": tid,
+        "tissue_name": tissue_meta.get("name", tid.replace("_", " ")),
+        "tissue_color": tissue_meta.get("color", "#2563eb"),
+        "organ_system": tissue_meta.get("organ_system", "Other"),
+        "p_value": p_val,
+        "neg_log10_p_value": neg_log10,
+        "nes": round(nes, 4),
+        "effect_direction": _classify_effect_direction(nes),
+        "tss_distance": _parse_tss_distance(raw_record.get("tssDistance"), pos_v, default_start),
+        "maf": round(maf, 4),
+        "is_lead": False,
+    }
 
 
 def process_eqtl_data(
     records: list[dict],
     ontology: dict,
     default_chrom: str = "",
-    default_start: int = 0
+    default_start: int = 0,
 ) -> dict:
     """Transform raw eQTL records into structured analytical dataset."""
     if not isinstance(records, list):
         raise ValueError(f"eQTL records must be a list, got {type(records).__name__}")
 
     parsed_records = []
-    by_tissue: dict[str, list[dict]] = {}
+    # Track lead variant per tissue in a single pass (minimal p-value, tie-broken by larger |NES|)
+    lead_by_tissue: dict[str, tuple[tuple[float, float], dict]] = {}
 
-    for r in records:
-        if not isinstance(r, dict):
-            raise ValueError(f"Expected dict eQTL record, got {type(r).__name__}")
-        raw_vid = r.get("variantId")
-        vid = "" if raw_vid is None else str(raw_vid)
-        parsed_v = parse_variant_id(vid)
-
-        p_val = _parse_finite(r.get("pValue"), 1.0, "pValue")
-        neg_log10 = calculate_neg_log10(p_val)
-        nes = _parse_finite(r.get("nes"), 0.0, "nes")
-        maf = _parse_finite(r.get("maf"), 0.0, "maf")
-
-        raw_tid = r.get("tissueSiteDetailId")
-        tid = "" if raw_tid is None else str(raw_tid)
-        tissue_meta = ontology.get(tid, {})
-        tissue_name = tissue_meta.get("name", tid.replace("_", " "))
-
-        chrom_v = parsed_v["chromosome"] or default_chrom
-        pos_v = parsed_v["position"] if parsed_v["chromosome"] else default_start
-
-        raw_tss = r.get("tssDistance")
-        if raw_tss is None:
-            tss_dist = int(pos_v - default_start) if default_start else 0
-        elif isinstance(raw_tss, bool):
-            raise ValueError(f"Invalid tssDistance: {raw_tss!r}")
-        else:
-            tss_dist = int(raw_tss)
-
-        effect_direction = "positive" if nes > 0 else ("negative" if nes < 0 else "neutral")
-
-        record = {
-            "variant_id": vid,
-            "rs_id": str(r.get("snpId") or r.get("rsId") or vid),
-            "gene_symbol": "" if r.get("geneSymbol") is None else str(r.get("geneSymbol")),
-            "gencode_id": "" if r.get("gencodeId") is None else str(r.get("gencodeId")),
-            "chromosome": chrom_v,
-            "position": pos_v,
-            "ref_allele": parsed_v["ref"],
-            "alt_allele": parsed_v["alt"],
-            "tissue_id": tid,
-            "tissue_name": tissue_name,
-            "tissue_color": tissue_meta.get("color", "#2563eb"),
-            "organ_system": tissue_meta.get("organ_system", "Other"),
-            "p_value": p_val,
-            "neg_log10_p_value": neg_log10,
-            "nes": round(nes, 4),
-            "effect_direction": effect_direction,
-            "tss_distance": tss_dist,
-            "maf": round(maf, 4),
-            "is_lead": False
-        }
+    for raw_record in records:
+        record = _normalize_eqtl_record(raw_record, ontology, default_chrom, default_start)
         parsed_records.append(record)
-        by_tissue.setdefault(tid, []).append(record)
+        tid = record["tissue_id"]
+        rank_key = (record["p_value"], -abs(record["nes"]))
+        if tid not in lead_by_tissue or rank_key < lead_by_tissue[tid][0]:
+            lead_by_tissue[tid] = (rank_key, record)
 
-    # Flag lead variant per tissue (minimal p-value, breaking ties by larger |NES|)
-    for recs in by_tissue.values():
-        if recs:
-            lead = min(recs, key=lambda x: (x["p_value"], -abs(x["nes"])))
-            lead["is_lead"] = True
+    for _, lead_record in lead_by_tissue.values():
+        lead_record["is_lead"] = True
 
-    # Sort records by statistical significance
     parsed_records.sort(key=lambda x: (x["p_value"], -abs(x["nes"])))
-
     lead_variants = [r for r in parsed_records if r["is_lead"]]
 
     return {
         "total_records": len(parsed_records),
         "lead_variant_count": len(lead_variants),
-        "tissues_with_eqtls": len(by_tissue),
+        "tissues_with_eqtls": len(lead_by_tissue),
         "records": parsed_records,
-        "lead_variants": lead_variants
+        "lead_variants": lead_variants,
     }
 
 
@@ -190,13 +194,10 @@ def render_volcano_svg(data: dict) -> str:
     plot_w = w - pad_left - pad_right
     plot_h = h - pad_top - pad_bottom
 
-    max_p = max((r["neg_log10_p_value"] for r in records), default=10.0)
-    max_p = max(max_p, 10.0) * 1.1
+    max_p = max(max(r["neg_log10_p_value"] for r in records), 10.0) * 1.1
+    max_abs_nes = max(max(abs(r["nes"]) for r in records), 1.0) * 1.15
 
-    max_abs_nes = max((abs(r["nes"]) for r in records), default=1.0)
-    max_abs_nes = max(max_abs_nes, 1.0) * 1.15
-
-    sig_threshold = -math.log10(1e-5)  # 5.0
+    sig_threshold = -math.log10(EQTL_SIGNIFICANCE_THRESHOLD)
     thresh_y = pad_top + plot_h - (sig_threshold / max_p) * plot_h
 
     def scale_x(nes_val):
@@ -232,7 +233,6 @@ def render_volcano_svg(data: dict) -> str:
         svg.append(f'    <title>{rs_id} ({tissue_name}): NES={r["nes"]}, p={r["p_value"]:.2e}</title>')
         svg.append('  </circle>')
 
-    # Axis Labels
     svg.append(f'  <text x="{pad_left + plot_w / 2}" y="{h - 15}" class="label">Normalized Effect Size (NES)</text>')
     svg.append(
         f'  <text x="18" y="{pad_top + plot_h / 2}" class="label" transform="rotate(-90 18 {pad_top + plot_h / 2})">-log10(p-value)</text>'
@@ -252,9 +252,6 @@ def main():
     args = parser.parse_args()
 
     input_path = pathlib.Path(args.eqtl_json).expanduser()
-    if not input_path.is_file():
-        logger.error("Input file %s does not exist", input_path)
-        sys.exit(1)
 
     try:
         with open(input_path, "r", encoding="utf-8-sig") as f:

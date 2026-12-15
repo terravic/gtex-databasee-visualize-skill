@@ -21,7 +21,6 @@ import pathlib
 import re
 import sys
 
-# Ensure local script directory is in sys.path
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
@@ -34,27 +33,125 @@ import generate_dashboard
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] [%(levelname)s] %(message)s")
 logger = logging.getLogger("run_pipeline")
 
+_REGION_RE = re.compile(r"^([^:\s]+):(\d+)-(\d+)$")
+
 
 def parse_region_string(region_str: str) -> tuple[str, int, int]:
     """Parse chr:start-end or chrX:start-end format."""
     if not isinstance(region_str, str):
         raise gtex_cli.RegionValidationError(f"Invalid genomic region format: {region_str!r}")
-    pattern = r"^(chr[0-9XYMT]+|[0-9XYMT]+):(\d+)-(\d+)$"
-    m = re.match(pattern, region_str.strip(), re.IGNORECASE)
-    if not m:
+    match = _REGION_RE.match(region_str.strip())
+    if not match:
         raise gtex_cli.RegionValidationError(
             f"Invalid genomic region format: '{region_str}'. Expected format like 'chr17:7000000-7100000'."
         )
-    chrom = gtex_cli.normalize_chromosome(m.group(1))
-    start = int(m.group(2))
-    end = int(m.group(3))
-    if start < 0 or start >= end:
-        raise gtex_cli.RegionValidationError(f"Start coordinate ({start}) must be >= 0 and less than end coordinate ({end}).")
-    if end - start > 8000000:
-        raise gtex_cli.RegionValidationError(
-            f"Region span ({end - start} bp) exceeds maximum allowable GTEx limit of 8 Mb (8,000,000 bp)."
+    return gtex_cli.validate_genomic_region(match.group(1), int(match.group(2)), int(match.group(3)))
+
+
+def _write_json(path: pathlib.Path, payload: dict) -> None:
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
+
+
+def _resolve_target(
+    gene: str | None,
+    gencode_id: str | None,
+    parsed_region: tuple[str, int, int] | None,
+    mock: bool,
+) -> tuple[dict, dict, str, str]:
+    if gene:
+        logger.info("Resolving gene symbol: %s", gene)
+        gene_resp = gtex_cli.resolve_gencode_id(gene, mock=mock)
+        records = gene_resp.get("data", [])
+        if not records:
+            raise ValueError(f"Could not resolve gene symbol: {gene}")
+        gene_record = records[0]
+        return (
+            gene_resp,
+            gene_record,
+            gene_record.get("geneSymbol", gene),
+            gene_record.get("gencodeId"),
         )
-    return chrom, start, end
+
+    if gencode_id:
+        logger.info("Using provided GENCODE ID: %s", gencode_id)
+        gene_record = {
+            "geneSymbol": gencode_id.split(".")[0],
+            "gencodeId": gencode_id,
+            "description": f"Gene identifier {gencode_id}",
+            "geneType": "protein_coding",
+            "chromosome": "chr1",
+            "start": 1,
+            "end": 1000,
+            "strand": "+",
+        }
+        return {"data": [gene_record]}, gene_record, gene_record["geneSymbol"], gencode_id
+
+    if parsed_region is not None:
+        chrom, start, end = parsed_region
+        logger.info("Targeting chromosomal region: %s:%d-%d", chrom, start, end)
+        region_label = f"{chrom}:{start}-{end}"
+        gene_record = {
+            "geneSymbol": region_label,
+            "gencodeId": "REGIONAL_QUERY",
+            "description": f"Regional locus {region_label}",
+            "geneType": "genomic_region",
+            "chromosome": chrom,
+            "start": start,
+            "end": end,
+            "strand": "+",
+        }
+        return {"data": [gene_record]}, gene_record, region_label, "REGIONAL_QUERY"
+
+    raise ValueError("Must specify at least one target: --gene, --gencode_id, or --region.")
+
+
+def _fetch_region_eqtls(
+    chrom: str,
+    start: int,
+    end: int,
+    tissue_list: list[str] | None,
+    mock: bool,
+    ontology: dict,
+) -> dict:
+    target_tissues = tissue_list if tissue_list else ["Whole_Blood"]
+    region_records = []
+    for target_tissue in target_tissues:
+        logger.info("Fetching regional eQTLs for %s:%d-%d in %s", chrom, start, end, target_tissue)
+        res = gtex_cli.get_eqtls_in_region(
+            chrom, start, end, target_tissue, mock=mock, ontology=ontology
+        )
+        region_records.extend(res.get("data", []))
+    return {"data": region_records}
+
+
+def _print_summary(
+    gene_symbol: str,
+    gencode_id: str,
+    metrics: dict,
+    processed_eqtls: dict,
+    top_tissues: list[dict],
+    top_n: int,
+    display_dash_path: str,
+) -> None:
+    print()
+    print("=" * 70)
+    print("GTEx DATABASE VISUALIZATION SUMMARY")
+    print("=" * 70)
+    print(f"Target Symbol:       {gene_symbol}")
+    print(f"GENCODE ID:          {gencode_id}")
+    print(f"Tau Specificity:     {metrics['tau_index']} ({metrics['specificity_category']})")
+    print(f"Peak Expression:     {metrics['max_tpm']} TPM in {metrics['top_tissue']}")
+    print(f"Dynamic Range:       {metrics['dynamic_ratio']}x")
+    print(f"Active Tissues:      {metrics['active_tissue_count']} / {metrics['total_tissues']}")
+    print(f"Significant eQTLs:   {processed_eqtls['total_records']} (Across {processed_eqtls['tissues_with_eqtls']} tissues)")
+    print("-" * 70)
+    print(f"Top {top_n} Expressing Tissues:")
+    for idx, tissue in enumerate(top_tissues, start=1):
+        print(f"  {idx}. {tissue['tissue_name']:<35} {tissue['median_tpm']:>7.2f} TPM  ({tissue['organ_system']})")
+    print("-" * 70)
+    print(f"Dashboard Artifact:  {display_dash_path}")
+    print("=" * 70)
+    print()
 
 
 def run_pipeline(
@@ -65,117 +162,52 @@ def run_pipeline(
     top_n: int = 5,
     output_dir: str = "./output",
     mock: bool = False,
-    mirror_root: bool = False
+    mirror_root: bool = False,
 ) -> dict:
     """Execute complete query, analysis, and visualization pipeline."""
     if isinstance(top_n, bool) or not isinstance(top_n, int) or top_n <= 0:
         raise ValueError(f"top_n must be a positive integer, got {top_n!r}")
 
-    # 1. Enforce pre-flight workspace license guard
     ws_root = gtex_cli.find_workspace_root()
     gtex_cli.check_and_enforce_license_guard(ws_root)
 
     ontology = gtex_cli.load_tissue_ontology()
-    tissue_list = (
-        gtex_cli.normalize_tissue_list([t.strip() for t in tissue.split(",")], ontology)
-        if tissue is not None
-        else None
-    )
-
-    parsed_region: tuple[str, int, int] | None = None
-    if region:
-        parsed_region = parse_region_string(region)
+    raw_tissues = gtex_cli.parse_tissue_csv(tissue)
+    tissue_list = gtex_cli.normalize_tissue_list(raw_tissues, ontology) if raw_tissues is not None else None
+    parsed_region = parse_region_string(region) if region is not None else None
 
     out_path = pathlib.Path(output_dir).expanduser().resolve()
     out_path.mkdir(parents=True, exist_ok=True)
 
-    resolved_gene_symbol = gene
-    resolved_gencode_id = gencode_id
-    gene_record = None
+    gene_resp, gene_record, resolved_gene_symbol, resolved_gencode_id = _resolve_target(
+        gene, gencode_id, parsed_region, mock
+    )
+    _write_json(out_path / "gene_resolution.json", gene_resp)
 
-    # Step A: Resolve Gene / GENCODE ID / Regional Locus
-    if gene:
-        logger.info("Resolving gene symbol: %s", gene)
-        gene_resp = gtex_cli.resolve_gencode_id(gene, mock=mock)
-        gene_file = out_path / "gene_resolution.json"
-        gene_file.write_text(json.dumps(gene_resp, indent=2, allow_nan=False), encoding="utf-8")
-
-        records = gene_resp.get("data", [])
-        if not records:
-            raise ValueError(f"Could not resolve gene symbol: {gene}")
-        gene_record = records[0]
-        resolved_gencode_id = gene_record.get("gencodeId")
-        resolved_gene_symbol = gene_record.get("geneSymbol", gene)
-    elif gencode_id:
-        logger.info("Using provided GENCODE ID: %s", gencode_id)
-        gene_resp = {
-            "data": [
-                {
-                    "geneSymbol": gencode_id.split(".")[0],
-                    "gencodeId": gencode_id,
-                    "description": f"Gene identifier {gencode_id}",
-                    "geneType": "protein_coding",
-                    "chromosome": "chr1",
-                    "start": 1,
-                    "end": 1000,
-                    "strand": "+"
-                }
-            ]
-        }
-        gene_file = out_path / "gene_resolution.json"
-        gene_file.write_text(json.dumps(gene_resp, indent=2, allow_nan=False), encoding="utf-8")
-        gene_record = gene_resp["data"][0]
-        resolved_gene_symbol = gene_record["geneSymbol"]
-    elif parsed_region is not None:
-        chrom, start, end = parsed_region
-        logger.info("Targeting chromosomal region: %s:%d-%d", chrom, start, end)
-        resolved_gene_symbol = f"{chrom}:{start}-{end}"
-        resolved_gencode_id = "REGIONAL_QUERY"
-        gene_record = {
-            "geneSymbol": resolved_gene_symbol,
-            "gencodeId": resolved_gencode_id,
-            "description": f"Regional locus {chrom}:{start}-{end}",
-            "geneType": "genomic_region",
-            "chromosome": chrom,
-            "start": start,
-            "end": end,
-            "strand": "+"
-        }
-        gene_resp = {"data": [gene_record]}
-        (out_path / "gene_resolution.json").write_text(json.dumps(gene_resp, indent=2, allow_nan=False), encoding="utf-8")
-    else:
-        raise ValueError("Must specify at least one target: --gene, --gencode_id, or --region.")
-
-    # Step B & C: Fetch Median Expression and Gene cis-eQTLs (gene/gencode queries only)
     if parsed_region is not None:
         expr_resp = {"data": [], "requested_tissues": []}
         eqtl_resp = {"data": []}
     else:
         logger.info("Fetching median tissue expression for %s", resolved_gencode_id)
-        expr_resp = gtex_cli.get_median_expression(resolved_gencode_id, tissues=tissue_list, mock=mock)
+        expr_resp = gtex_cli.get_median_expression(
+            resolved_gencode_id, tissues=tissue_list, mock=mock, ontology=ontology
+        )
         if not expr_resp.get("data"):
             raise ValueError(f"No median expression records found for {resolved_gencode_id}.")
 
         logger.info("Fetching cis-eQTL associations for %s", resolved_gencode_id)
-        eqtl_resp = gtex_cli.get_gene_eqtls(resolved_gencode_id, tissues=tissue_list, mock=mock)
+        eqtl_resp = gtex_cli.get_gene_eqtls(
+            resolved_gencode_id, tissues=tissue_list, mock=mock, ontology=ontology
+        )
 
-    (out_path / "median_expression.json").write_text(json.dumps(expr_resp, indent=2, allow_nan=False), encoding="utf-8")
-    (out_path / "gene_eqtls.json").write_text(json.dumps(eqtl_resp, indent=2, allow_nan=False), encoding="utf-8")
+    _write_json(out_path / "median_expression.json", expr_resp)
+    _write_json(out_path / "gene_eqtls.json", eqtl_resp)
 
-    # Step D: Fetch Regional eQTLs if requested
     region_eqtl_resp = None
     if parsed_region is not None:
-        chrom, start, end = parsed_region
-        target_tissues = tissue_list if tissue_list else ["Whole_Blood"]
-        region_records = []
-        for target_tissue in target_tissues:
-            logger.info("Fetching regional eQTLs for %s:%d-%d in %s", chrom, start, end, target_tissue)
-            res = gtex_cli.get_eqtls_in_region(chrom, start, end, target_tissue, mock=mock)
-            region_records.extend(res.get("data", []))
-        region_eqtl_resp = {"data": region_records}
-        (out_path / "region_eqtls.json").write_text(json.dumps(region_eqtl_resp, indent=2, allow_nan=False), encoding="utf-8")
+        region_eqtl_resp = _fetch_region_eqtls(*parsed_region, tissue_list, mock, ontology)
+        _write_json(out_path / "region_eqtls.json", region_eqtl_resp)
 
-    # Step E: Analytical Processing (Expression & Specificity)
     enriched_expr = visualize_expression.process_expression_data(
         expr_resp.get("data", []),
         ontology,
@@ -183,9 +215,8 @@ def run_pipeline(
         gencode_id=resolved_gencode_id,
         requested_tissues=expr_resp.get("requested_tissues"),
     )
-    (out_path / "enriched_expression.json").write_text(json.dumps(enriched_expr, indent=2, allow_nan=False), encoding="utf-8")
+    _write_json(out_path / "enriched_expression.json", enriched_expr)
 
-    # Step F: Analytical Processing (eQTL significance & Lead Variants)
     combined_eqtls = list(eqtl_resp.get("data", []))
     if region_eqtl_resp:
         combined_eqtls.extend(region_eqtl_resp.get("data", []))
@@ -193,23 +224,24 @@ def run_pipeline(
     processed_eqtls = visualize_eqtl.process_eqtl_data(
         combined_eqtls,
         ontology,
-        default_chrom=str(gene_record.get("chromosome") or ""),
+        default_chrom=str(gene_record.get("chromosome") or "chr1"),
         default_start=int(gene_record.get("start") or 0),
     )
-    (out_path / "processed_eqtls.json").write_text(json.dumps(processed_eqtls, indent=2, allow_nan=False), encoding="utf-8")
+    _write_json(out_path / "processed_eqtls.json", processed_eqtls)
 
-    # Step G: Dashboard Assembly
     dashboard_file = out_path / "dashboard.html"
     dashboard_payload = generate_dashboard.assemble_dashboard_payload(
         gene_resp,
         expr_resp,
         eqtl_data=eqtl_resp,
         region_eqtl_data=region_eqtl_resp,
-        ontology=ontology
+        ontology=ontology,
+        expr_summary=enriched_expr,
+        eqtl_summary=processed_eqtls,
     )
     dashboard_html = generate_dashboard.generate_dashboard_html(
         dashboard_payload,
-        title=f"GTEx Expression & eQTL Atlas - {resolved_gene_symbol}"
+        title=f"GTEx Expression & eQTL Atlas - {resolved_gene_symbol}",
     )
     dashboard_file.write_text(dashboard_html, encoding="utf-8")
     try:
@@ -224,36 +256,24 @@ def run_pipeline(
         except OSError as e:
             logger.warning("Could not mirror dashboard.html to workspace root: %s", e)
 
-    # Step H: Output Summary
-    top_tissues = enriched_expr.get("expression", [])[:top_n]
-    metrics = enriched_expr.get("metrics", {})
-
-    print()
-    print("=" * 70)
-    print("GTEx DATABASE VISUALIZATION SUMMARY")
-    print("=" * 70)
-    print(f"Target Symbol:       {resolved_gene_symbol}")
-    print(f"GENCODE ID:          {resolved_gencode_id}")
-    print(f"Tau Specificity:     {metrics.get('tau_index', 0.0)} ({metrics.get('specificity_category')})")
-    print(f"Peak Expression:     {metrics.get('max_tpm', 0.0)} TPM in {metrics.get('top_tissue')}")
-    print(f"Dynamic Range:       {metrics.get('dynamic_ratio', 0.0)}x")
-    print(f"Active Tissues:      {metrics.get('active_tissue_count', 0)} / {metrics.get('total_tissues', 0)}")
-    print(f"Significant eQTLs:   {processed_eqtls.get('total_records', 0)} (Across {processed_eqtls.get('tissues_with_eqtls', 0)} tissues)")
-    print("-" * 70)
-    print(f"Top {top_n} Expressing Tissues:")
-    for idx, t in enumerate(top_tissues, start=1):
-        print(f"  {idx}. {t['tissue_name']:<35} {t['median_tpm']:>7.2f} TPM  ({t['organ_system']})")
-    print("-" * 70)
-    print(f"Dashboard Artifact:  {display_dash_path}")
-    print("=" * 70)
-    print()
+    top_tissues = enriched_expr["expression"][:top_n]
+    metrics = enriched_expr["metrics"]
+    _print_summary(
+        resolved_gene_symbol,
+        resolved_gencode_id,
+        metrics,
+        processed_eqtls,
+        top_tissues,
+        top_n,
+        display_dash_path,
+    )
 
     return {
         "gene_symbol": resolved_gene_symbol,
         "gencode_id": resolved_gencode_id,
         "metrics": metrics,
         "top_tissues": top_tissues,
-        "dashboard_path": display_dash_path
+        "dashboard_path": display_dash_path,
     }
 
 
