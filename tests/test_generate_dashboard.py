@@ -785,6 +785,118 @@ console.log("XSS_AND_CSV_SAFE");
                 kde_cfg.write_text("[General]\nColorScheme=BreezeDark\n", encoding="utf-8")
                 self.assertEqual(generate_dashboard.detect_host_system_theme(), "dark")
 
+    def test_committed_dashboards_stay_hardened_against_xss_sse_and_csv_injection(self):
+        """Regression test ensuring tracked HTML dashboards stay synced with XSS/SSE/CSV hardening."""
+        node_bin = shutil.which("node")
+        probe_js = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[2], "utf8");
+const jsonMatch = html.match(/<script id="gtex-dashboard-data" type="application\/json">\s*([\s\S]*?)\s*<\/script>/);
+const scriptMatches = [...html.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)];
+const appJs = scriptMatches[scriptMatches.length - 1][1];
+const elements = {};
+function mk(id) {
+  elements[id] = {
+    id, textContent: "", innerHTML: "", value: "", className: "", style: {}, width: 820, height: 480,
+    attrs: {}, children: [],
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return this.attrs[k] || null; },
+    addEventListener() {},
+    appendChild(c) { this.children.push(c); this.innerHTML += (c.innerHTML || ""); },
+    removeChild() {}, click() {},
+    getBoundingClientRect() { return { left: 0, top: 0, width: 1000, height: 580 }; },
+    getContext() { return null; }
+  };
+  return elements[id];
+}
+const idRe = /id="([^"]+)"/g;
+let m;
+while ((m = idRe.exec(html)) !== null) mk(m[1]);
+mk("body");
+elements["gtex-dashboard-data"].textContent = jsonMatch[1];
+elements["table-dataset-select"].value = "expression";
+const openedSse = [];
+global.EventSource = function(url) { openedSse.push(url); return { addEventListener() {}, close() {} }; };
+global.window = { scrollX: 0, scrollY: 0, location: { protocol: "https:" }, addEventListener() {}, scrollTo() {} };
+global.localStorage = { getItem() { return null; }, setItem() {} };
+global.requestAnimationFrame = () => 1;
+global.cancelAnimationFrame = () => {};
+global.document = {
+  documentElement: { classList: { add() {}, remove() {} }, setAttribute() {}, getAttribute() { return null; } },
+  body: elements["body"],
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) { return mk("c_" + tag + "_" + Math.random()); }
+};
+const api = new Function(appJs + "; return { updateDashboardData, switchTab, exportCSV };")();
+if (openedSse.length !== 0) {
+  throw new Error("Unsolicited EventSource opened: " + JSON.stringify(openedSse));
+}
+api.updateDashboardData({
+  expression: [{
+    tissue_id: '"><img src=x onerror=alert(1)>',
+    tissue_name: '=CMD("calc")<script>alert(1)</script>',
+    organ_system: '<b>Immune</b>',
+    median_tpm: 10.0,
+    log2_tpm: 3.4594,
+    rank: 1
+  }],
+  organ_systems: [{
+    name: '<svg onload=alert(2)>',
+    median_tpm: 10.0,
+    max_tpm: 10.0,
+    tissue_count: 1,
+    tissues: ['<script>alert(3)</script>']
+  }],
+  eqtls: [{
+    variant_id: 'chr6_1_C_T_b38',
+    rs_id: '"><svg onload=alert(4)>',
+    tissue_name: '<img src=x onerror=alert(5)>',
+    chromosome: 'chr6',
+    position: 1,
+    p_value: 1e-9,
+    neg_log10_p_value: 9.0,
+    nes: 0.5,
+    tss_distance: 10,
+    is_lead: true
+  }]
+});
+["expression", "organs", "eqtls", "table"].forEach(tab => api.switchTab(tab));
+const sinks = [
+  elements["expression-chart-container"].innerHTML,
+  elements["organ-heatmap-container"].innerHTML,
+  elements["organ-systems-grid"].innerHTML,
+  elements["eqtl-volcano-container"].innerHTML,
+  elements["table-tbody"].innerHTML
+].join("\n");
+if (sinks.includes("<script>") || sinks.includes("<img src=x") || sinks.includes("<svg onload")) {
+  throw new Error("Unescaped XSS sink in committed dashboard HTML");
+}
+const csv = api.exportCSV();
+if (!csv.includes("\"'=CMD(\"\"calc\"\")")) {
+  throw new Error("CSV formula neutralization missing in committed dashboard HTML");
+}
+console.log("COMMITTED_DASHBOARD_HARDENED");
+"""
+        for dash_path in (_root / "dashboard.html", _root / "output" / "test_run" / "dashboard.html"):
+            self.assertTrue(dash_path.exists(), f"Missing committed dashboard: {dash_path}")
+            content = dash_path.read_text(encoding="utf-8")
+            self.assertIn("function escapeHtml(", content, f"Missing escapeHtml in {dash_path}")
+            self.assertIn("function csvCell(", content, f"Missing csvCell in {dash_path}")
+            self.assertNotIn('|| "/events"', content, f"Legacy unsolicited /events SSE fallback in {dash_path}")
+            if node_bin:
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    js_file = pathlib.Path(tmpdir) / "probe.js"
+                    js_file.write_text(probe_js, encoding="utf-8")
+                    res = subprocess.run(
+                        [node_bin, str(js_file), str(dash_path)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(res.returncode, 0, f"Hardening check failed for {dash_path}:\n{res.stderr}")
+                    self.assertIn("COMMITTED_DASHBOARD_HARDENED", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

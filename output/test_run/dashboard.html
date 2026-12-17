@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="GTEx v10 Quantitative RNA Expression Baselines, 3D Structural Data Diagram, Interactive Relationship Node Map, and cis-eQTL Regulatory Atlas for TNF (ENSG00000232810.2).">
-  <title>GTEx Expression & eQTL Atlas - TNF</title>
+  <title>GTEx Expression &amp; eQTL Atlas - TNF</title>
   <style>
     :root,
     html.light,
@@ -14,7 +14,6 @@
       --border-color: #E7E5E4;
       --text-primary: #1C1917;
       --text-secondary: #787774;
-      --grid-line: #E7E5E4;
       --surface-hover: #F5F5F4;
       --palette-teal: #0D9488;
       --palette-amber: #D97706;
@@ -34,7 +33,6 @@
       --border-color: #292A30;
       --text-primary: #ECE8E2;
       --text-secondary: #9A9895;
-      --grid-line: #292A30;
       --surface-hover: #1E2028;
     }
 
@@ -63,14 +61,7 @@
     }
 
     /* Typography Hierarchy */
-    .font-serif-display {
-      font-family: var(--font-serif);
-      font-weight: 400;
-      letter-spacing: -0.01em;
-    }
-
     .font-mono,
-    .tabular-nums,
     table td.num,
     table th.num,
     .kpi-value {
@@ -111,8 +102,7 @@
       }
     }
 
-    .bento-cell,
-    .card {
+    .bento-cell {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-surface);
@@ -517,7 +507,7 @@
 
   <!-- EMBEDDED DATA ISLAND -->
   <script id="gtex-dashboard-data" type="application/json">
-{"system_theme": "light", "metadata": {"gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "gene_name": "tumor necrosis factor", "gene_type": "protein_coding", "chromosome": "chr6", "start": 31575565, "end": 31578336, "strand": "+", "dataset": "gtex_v10", "gencode_version": "v39", "generated_at": "2026-10-23T19:01:52Z", "system_theme": "light"}, "metrics": {"tau_index": 0.9094, "specificity_category": "Highly Tissue-Specific", "dynamic_ratio": 17.02, "max_tpm": 48.5, "top_tissue": "Whole Blood", "active_tissue_count": 54, "total_tissues": 54, "total_eqtls": 18, "lead_eqtl_count": 10, "top_lead_variant": "rs1800629"}, "validation": {"license_guard": "VERIFIED", "schema_version": "gtex_v10_v39", "rate_limit_qps": 1.0, "tau_status": "CRITICAL_SPECIFIC", "eqtl_threshold_p": 1e-05, "eqtl_status": "SIGNIFICANT_LOCI"}, "expression": [{"tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "organ_system": "Hemic / Immune", "uberon_id": "UBERON:0000178", "color": "#E11D48", "ontology_color": "#C2185B", "median_tpm": 48.5, "log2_tpm": 5.6294, "rank": 1, "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Spleen", "tissue_name": "Spleen", "organ_system": "Hemic / Immune", "uberon_id": "UBERON:0002106", "color": "#E11D48", "ontology_color": "#778855", "median_tpm": 42.1, "log2_tpm": 5.4296, "rank": 2, "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Lung", "tissue_name": "Lung", "organ_system": "Respiratory", "uberon_id": "UBERON:0002048", "color": "#0D9488", "ontology_color": "#00CCBB", "median_tpm": 18.4, "log2_tpm": 4.278, "rank": 3, "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Cells_EBV-transformed_lymphocytes", "tissue_name": "Cells - EBV-transformed lymphocytes", "organ_system": "Adipose / Integumentary", "uberon_id": "EFO:0005292", "color": "#4F46E5", "ontology_color": "#99CC66", "median_tpm": 14.5, "log2_tpm": 3.9542, "rank": 4, "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Small_Intestine_Terminal_Ileum", "tissue_name": "Small Intestine - Terminal Ileum", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0002116", "color": "#D97706", "ontology_color": "#555522", "median_tpm": 12.3, "log2_tpm": 3.7334, "rank": 5, "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0001157", "color": "#D97706", "ontology_color": "#CC9955", "median_tpm": 10.8, "log2_tpm": 3.5607, "rank": 6, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Colon_Sigmoid", "tissue_name": "Colon - Sigmoid", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0001159", "color": "#D97706", "ontology_color": "#EEBB77", "median_tpm": 9.7, "log2_tpm": 3.4195, "rank": 7, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Stomach", "tissue_name": "Stomach", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0000945", "color": "#D97706", "ontology_color": "#FFDD99", "median_tpm": 8.2, "log2_tpm": 3.2016, "rank": 8, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0002469", "color": "#D97706", "ontology_color": "#552200", "median_tpm": 7.4, "log2_tpm": 3.0704, "rank": 9, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0004264", "color": "#4F46E5", "ontology_color": "#7777FF", "median_tpm": 6.8, "log2_tpm": 2.9635, "rank": 10, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Gastroesophageal_Junction", "tissue_name": "Esophagus - Gastroesophageal Junction", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0007650", "color": "#D97706", "ontology_color": "#8B5A2B", "median_tpm": 6.1, "log2_tpm": 2.8278, "rank": 11, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Not_Sun_Exposed_Suprapubic", "tissue_name": "Skin - Not Sun Exposed (Suprapubic)", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0004264", "color": "#4F46E5", "ontology_color": "#0000FF", "median_tpm": 5.9, "log2_tpm": 2.7866, "rank": 12, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Visceral_Omentum", "tissue_name": "Adipose - Visceral (Omentum)", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0003688", "color": "#4F46E5", "ontology_color": "#FFA500", "median_tpm": 5.3, "log2_tpm": 2.6554, "rank": 13, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Muscularis", "tissue_name": "Esophagus - Muscularis", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0004648", "color": "#D97706", "ontology_color": "#BB7744", "median_tpm": 5.2, "log2_tpm": 2.6323, "rank": 14, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Minor_Salivary_Gland", "tissue_name": "Minor Salivary Gland", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0001832", "color": "#4F46E5", "ontology_color": "#99BB88", "median_tpm": 5.1, "log2_tpm": 2.6088, "rank": 15, "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0002190", "color": "#4F46E5", "ontology_color": "#FF8C00", "median_tpm": 4.6, "log2_tpm": 2.4854, "rank": 16, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Liver", "tissue_name": "Liver", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0002107", "color": "#D97706", "ontology_color": "#AABB66", "median_tpm": 4.1, "log2_tpm": 2.3505, "rank": 17, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cells_Cultured_fibroblasts", "tissue_name": "Cells - Cultured fibroblasts", "organ_system": "Adipose / Integumentary", "uberon_id": "EFO:0002009", "color": "#4F46E5", "ontology_color": "#AAEE77", "median_tpm": 3.9, "log2_tpm": 2.2928, "rank": 18, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Thyroid", "tissue_name": "Thyroid", "organ_system": "Endocrine", "uberon_id": "UBERON:0002046", "color": "#059669", "ontology_color": "#006600", "median_tpm": 3.8, "log2_tpm": 2.263, "rank": 19, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Cortex", "tissue_name": "Kidney - Cortex", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0001225", "color": "#4F46E5", "ontology_color": "#226666", "median_tpm": 3.7, "log2_tpm": 2.2327, "rank": 20, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Ectocervix", "tissue_name": "Cervix - Ectocervix", "organ_system": "Reproductive", "uberon_id": "UBERON:0012249", "color": "#0D9488", "ontology_color": "#00AAAA", "median_tpm": 3.5, "log2_tpm": 2.1699, "rank": 21, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Breast_Mammary_Tissue", "tissue_name": "Breast - Mammary Tissue", "organ_system": "Reproductive", "uberon_id": "UBERON:0000310", "color": "#0D9488", "ontology_color": "#33CCCC", "median_tpm": 3.4, "log2_tpm": 2.1375, "rank": 22, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Endocervix", "tissue_name": "Cervix - Endocervix", "organ_system": "Reproductive", "uberon_id": "UBERON:0000002", "color": "#0D9488", "ontology_color": "#008888", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 23, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Medulla", "tissue_name": "Kidney - Medulla", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0000362", "color": "#4F46E5", "ontology_color": "#114444", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 24, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Vagina", "tissue_name": "Vagina", "organ_system": "Reproductive", "uberon_id": "UBERON:0000996", "color": "#0D9488", "ontology_color": "#FF55AA", "median_tpm": 3.1, "log2_tpm": 2.0356, "rank": 25, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Adrenal_Gland", "tissue_name": "Adrenal Gland", "organ_system": "Endocrine", "uberon_id": "UBERON:0002369", "color": "#059669", "ontology_color": "#33AA00", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 26, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Bladder", "tissue_name": "Bladder", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0001255", "color": "#4F46E5", "ontology_color": "#AA8800", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 27, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Ovary", "tissue_name": "Ovary", "organ_system": "Reproductive", "uberon_id": "UBERON:0000992", "color": "#0D9488", "ontology_color": "#FFAACC", "median_tpm": 2.8, "log2_tpm": 1.926, "rank": 28, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Uterus", "tissue_name": "Uterus", "organ_system": "Reproductive", "uberon_id": "UBERON:0000995", "color": "#0D9488", "ontology_color": "#FF66FF", "median_tpm": 2.7, "log2_tpm": 1.8875, "rank": 29, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Fallopian_Tube", "tissue_name": "Fallopian Tube", "organ_system": "Reproductive", "uberon_id": "UBERON:0001303", "color": "#0D9488", "ontology_color": "#00CCCC", "median_tpm": 2.6, "log2_tpm": 1.848, "rank": 30, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "organ_system": "Cardiovascular", "uberon_id": "UBERON:0000947", "color": "#E11D48", "ontology_color": "#FF5555", "median_tpm": 2.5, "log2_tpm": 1.8074, "rank": 31, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Prostate", "tissue_name": "Prostate", "organ_system": "Reproductive", "uberon_id": "UBERON:0002367", "color": "#0D9488", "ontology_color": "#DDDDDD", "median_tpm": 2.4, "log2_tpm": 1.7655, "rank": 32, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Coronary", "tissue_name": "Artery - Coronary", "organ_system": "Cardiovascular", "uberon_id": "UBERON:0001621", "color": "#E11D48", "ontology_color": "#EE4444", "median_tpm": 2.3, "log2_tpm": 1.7225, "rank": 33, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Tibial", "tissue_name": "Artery - Tibial", "organ_system": "Cardiovascular", "uberon_id": "UBERON:0007610", "color": "#E11D48", "ontology_color": "#DD2222", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 34, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pituitary", "tissue_name": "Pituitary", "organ_system": "Endocrine", "uberon_id": "UBERON:0000007", "color": "#059669", "ontology_color": "#AAFF99", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 35, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Atrial_Appendage", "tissue_name": "Heart - Atrial Appendage", "organ_system": "Cardiovascular", "uberon_id": "UBERON:0006618", "color": "#E11D48", "ontology_color": "#990000", "median_tpm": 1.9, "log2_tpm": 1.5361, "rank": 36, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Left_Ventricle", "tissue_name": "Heart - Left Ventricle", "organ_system": "Cardiovascular", "uberon_id": "UBERON:0002084", "color": "#E11D48", "ontology_color": "#D32F2F", "median_tpm": 1.8, "log2_tpm": 1.4854, "rank": 37, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Nerve_Tibial", "tissue_name": "Nerve - Tibial", "organ_system": "Adipose / Integumentary", "uberon_id": "UBERON:0001323", "color": "#4F46E5", "ontology_color": "#FFDD33", "median_tpm": 1.7, "log2_tpm": 1.433, "rank": 38, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Testis", "tissue_name": "Testis", "organ_system": "Reproductive", "uberon_id": "UBERON:0000473", "color": "#0D9488", "ontology_color": "#AAAAAA", "median_tpm": 1.5, "log2_tpm": 1.3219, "rank": 39, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pancreas", "tissue_name": "Pancreas", "organ_system": "Digestive / Gastrointestinal", "uberon_id": "UBERON:0001264", "color": "#D97706", "ontology_color": "#995522", "median_tpm": 1.2, "log2_tpm": 1.1375, "rank": 40, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Muscle_Skeletal", "tissue_name": "Muscle - Skeletal", "organ_system": "Musculoskeletal", "uberon_id": "UBERON:0001134", "color": "#D97706", "ontology_color": "#AAEEFF", "median_tpm": 0.8, "log2_tpm": 0.848, "rank": 41, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Spinal_cord_cervical_c-1", "tissue_name": "Brain - Spinal cord (cervical c-1)", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0002726", "color": "#4F46E5", "ontology_color": "#D1C4E9", "median_tpm": 0.48, "log2_tpm": 0.5656, "rank": 42, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cortex", "tissue_name": "Brain - Cortex", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0001851", "color": "#4F46E5", "ontology_color": "#7B1FA2", "median_tpm": 0.45, "log2_tpm": 0.5361, "rank": 43, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Frontal_Cortex_BA9", "tissue_name": "Brain - Frontal Cortex (BA9)", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0009834", "color": "#4F46E5", "ontology_color": "#9C27B0", "median_tpm": 0.42, "log2_tpm": 0.5059, "rank": 44, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hypothalamus", "tissue_name": "Brain - Hypothalamus", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0001898", "color": "#4F46E5", "ontology_color": "#BA68C8", "median_tpm": 0.41, "log2_tpm": 0.4957, "rank": 45, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Anterior_cingulate_cortex_BA24", "tissue_name": "Brain - Anterior cingulate cortex (BA24)", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0009835", "color": "#4F46E5", "ontology_color": "#EEEE22", "median_tpm": 0.38, "log2_tpm": 0.4647, "rank": 46, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hippocampus", "tissue_name": "Brain - Hippocampus", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0002310", "color": "#4F46E5", "ontology_color": "#AB47BC", "median_tpm": 0.35, "log2_tpm": 0.433, "rank": 47, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Amygdala", "tissue_name": "Brain - Amygdala", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0001876", "color": "#4F46E5", "ontology_color": "#EEEE00", "median_tpm": 0.33, "log2_tpm": 0.4114, "rank": 48, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Substantia_nigra", "tissue_name": "Brain - Substantia nigra", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0002038", "color": "#4F46E5", "ontology_color": "#B39DDB", "median_tpm": 0.32, "log2_tpm": 0.4005, "rank": 49, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Nucleus_accumbens_basal_ganglia", "tissue_name": "Brain - Nucleus accumbens (basal ganglia)", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0001882", "color": "#4F46E5", "ontology_color": "#CE93D8", "median_tpm": 0.31, "log2_tpm": 0.3896, "rank": 50, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Caudate_basal_ganglia", "tissue_name": "Brain - Caudate (basal ganglia)", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0002420", "color": "#4F46E5", "ontology_color": "#EEEE55", "median_tpm": 0.29, "log2_tpm": 0.3674, "rank": 51, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Putamen_basal_ganglia", "tissue_name": "Brain - Putamen (basal ganglia)", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0001874", "color": "#4F46E5", "ontology_color": "#E1BEE7", "median_tpm": 0.28, "log2_tpm": 0.3561, "rank": 52, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellar_Hemisphere", "tissue_name": "Brain - Cerebellar Hemisphere", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0002245", "color": "#4F46E5", "ontology_color": "#EEDD00", "median_tpm": 0.24, "log2_tpm": 0.3103, "rank": 53, "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellum", "tissue_name": "Brain - Cerebellum", "organ_system": "Central Nervous System", "uberon_id": "UBERON:0002037", "color": "#4F46E5", "ontology_color": "#EECC00", "median_tpm": 0.22, "log2_tpm": 0.2869, "rank": 54, "semantic_role": "nominal", "semantic_color": "#0D9488"}], "organ_systems": [{"name": "Hemic / Immune", "median_tpm": 45.3, "mean_tpm": 45.3, "max_tpm": 48.5, "min_tpm": 42.1, "tissue_count": 2, "tissues": ["Whole Blood", "Spleen"], "color": "#E11D48"}, {"name": "Respiratory", "median_tpm": 18.4, "mean_tpm": 18.4, "max_tpm": 18.4, "min_tpm": 18.4, "tissue_count": 1, "tissues": ["Lung"], "color": "#0D9488"}, {"name": "Digestive / Gastrointestinal", "median_tpm": 7.4, "mean_tpm": 7.2222, "max_tpm": 12.3, "min_tpm": 1.2, "tissue_count": 9, "tissues": ["Small Intestine - Terminal Ileum", "Colon - Transverse", "Colon - Sigmoid", "Stomach", "Esophagus - Mucosa", "Esophagus - Gastroesophageal Junction", "Esophagus - Muscularis", "Liver", "Pancreas"], "color": "#D97706"}, {"name": "Adipose / Integumentary", "median_tpm": 4.6, "mean_tpm": 5.2364, "max_tpm": 14.5, "min_tpm": 1.7, "tissue_count": 11, "tissues": ["Cells - EBV-transformed lymphocytes", "Skin - Sun Exposed (Lower leg)", "Skin - Not Sun Exposed (Suprapubic)", "Adipose - Visceral (Omentum)", "Minor Salivary Gland", "Adipose - Subcutaneous", "Cells - Cultured fibroblasts", "Kidney - Cortex", "Kidney - Medulla", "Bladder", "Nerve - Tibial"], "color": "#4F46E5"}, {"name": "Endocrine", "median_tpm": 2.9, "mean_tpm": 2.9333, "max_tpm": 3.8, "min_tpm": 2.1, "tissue_count": 3, "tissues": ["Thyroid", "Adrenal Gland", "Pituitary"], "color": "#059669"}, {"name": "Reproductive", "median_tpm": 2.8, "mean_tpm": 2.8, "max_tpm": 3.5, "min_tpm": 1.5, "tissue_count": 9, "tissues": ["Cervix - Ectocervix", "Breast - Mammary Tissue", "Cervix - Endocervix", "Vagina", "Ovary", "Uterus", "Fallopian Tube", "Prostate", "Testis"], "color": "#0D9488"}, {"name": "Cardiovascular", "median_tpm": 2.1, "mean_tpm": 2.12, "max_tpm": 2.5, "min_tpm": 1.8, "tissue_count": 5, "tissues": ["Artery - Aorta", "Artery - Coronary", "Artery - Tibial", "Heart - Atrial Appendage", "Heart - Left Ventricle"], "color": "#E11D48"}, {"name": "Musculoskeletal", "median_tpm": 0.8, "mean_tpm": 0.8, "max_tpm": 0.8, "min_tpm": 0.8, "tissue_count": 1, "tissues": ["Muscle - Skeletal"], "color": "#D97706"}, {"name": "Central Nervous System", "median_tpm": 0.33, "mean_tpm": 0.3446, "max_tpm": 0.48, "min_tpm": 0.22, "tissue_count": 13, "tissues": ["Brain - Spinal cord (cervical c-1)", "Brain - Cortex", "Brain - Frontal Cortex (BA9)", "Brain - Hypothalamus", "Brain - Anterior cingulate cortex (BA24)", "Brain - Hippocampus", "Brain - Amygdala", "Brain - Substantia nigra", "Brain - Nucleus accumbens (basal ganglia)", "Brain - Caudate (basal ganglia)", "Brain - Putamen (basal ganglia)", "Brain - Cerebellar Hemisphere", "Brain - Cerebellum"], "color": "#4F46E5"}], "eqtls": [{"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 2.1e-15, "neg_log10_p_value": 14.6778, "nes": 0.84, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 3.8e-14, "neg_log10_p_value": 13.4202, "nes": 0.79, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "chromosome": "chr6", "position": 31574900, "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 4.5e-11, "neg_log10_p_value": 10.3468, "nes": 0.62, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31574100_C_A_b38", "rs_id": "rs1800630", "chromosome": "chr6", "position": 31574100, "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 8.7e-10, "neg_log10_p_value": 9.0605, "nes": 0.58, "effect_direction": "positive", "tss_distance": -1465, "maf": 0.15, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 1.5e-09, "neg_log10_p_value": 8.8239, "nes": 0.53, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "chromosome": "chr6", "position": 31574900, "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.9e-09, "neg_log10_p_value": 8.7212, "nes": 0.55, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31576100_A_G_b38", "rs_id": "rs1799964", "chromosome": "chr6", "position": 31576100, "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.2e-08, "neg_log10_p_value": 7.9208, "nes": -0.47, "effect_direction": "negative", "tss_distance": 535, "maf": 0.24, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 7.3e-08, "neg_log10_p_value": 7.1367, "nes": 0.46, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 9.1e-08, "neg_log10_p_value": 7.041, "nes": 0.44, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Liver", "tissue_name": "Liver", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 3.4e-07, "neg_log10_p_value": 6.4685, "nes": 0.41, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31577200_T_C_b38", "rs_id": "rs1800759", "chromosome": "chr6", "position": 31577200, "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 5.4e-07, "neg_log10_p_value": 6.2676, "nes": -0.38, "effect_direction": "negative", "tss_distance": 1635, "maf": 0.31, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 1.1e-06, "neg_log10_p_value": 5.9586, "nes": 0.36, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31578100_G_C_b38", "rs_id": "rs9268852", "chromosome": "chr6", "position": 31578100, "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.2e-06, "neg_log10_p_value": 5.6576, "nes": -0.34, "effect_direction": "negative", "tss_distance": 2535, "maf": 0.28, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.5e-06, "neg_log10_p_value": 5.6021, "nes": 0.35, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Thyroid", "tissue_name": "Thyroid", "tissue_color": "#059669", "organ_system": "Endocrine", "p_value": 4.1e-06, "neg_log10_p_value": 5.3872, "nes": 0.32, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31573800_A_T_b38", "rs_id": "rs1800610", "chromosome": "chr6", "position": 31573800, "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 4.2e-06, "neg_log10_p_value": 5.3768, "nes": 0.33, "effect_direction": "positive", "tss_distance": -1765, "maf": 0.21, "is_lead": false}, {"variant_id": "chr6_31576500_C_G_b38", "rs_id": "rs2857602", "chromosome": "chr6", "position": 31576500, "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 6.8e-06, "neg_log10_p_value": 5.1675, "nes": -0.29, "effect_direction": "negative", "tss_distance": 935, "maf": 0.35, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "chromosome": "chr6", "position": 31575200, "tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "tissue_color": "#E11D48", "organ_system": "Cardiovascular", "p_value": 8.3e-06, "neg_log10_p_value": 5.0809, "nes": 0.3, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}], "citation": {"text": "The GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020). doi:10.1126/science.aaz1776", "disclaimer": "GTEx expression baselines and eQTL regulatory associations are derived from post-mortem adult human donor tissues, represent baseline normal expression, and are intended strictly for scientific research purposes rather than clinical diagnostic or medical decision-making."}}
+{"system_theme": "light", "metadata": {"gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "gene_name": "tumor necrosis factor", "gene_type": "protein_coding", "chromosome": "chr6", "start": 31575565, "end": 31578336, "strand": "+", "dataset": "gtex_v10", "gencode_version": "v39", "generated_at": "2026-12-16T18:28:11Z", "system_theme": "light"}, "metrics": {"tau_index": 0.9094, "specificity_category": "Highly Tissue-Specific", "dynamic_ratio": 17.02, "max_tpm": 48.5, "top_tissue": "Whole Blood", "active_tissue_count": 54, "total_tissues": 54, "total_eqtls": 18, "lead_eqtl_count": 10, "top_lead_variant": "rs1800629"}, "validation": {"license_guard": "VERIFIED", "schema_version": "gtex_v10_v39", "rate_limit_qps": 1.0, "tau_status": "CRITICAL_SPECIFIC", "eqtl_threshold_p": 1e-05, "eqtl_status": "SIGNIFICANT_LOCI"}, "expression": [{"tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "organ_system": "Hemic / Immune", "color": "#E11D48", "uberon_id": "UBERON:0000178", "median_tpm": 48.5, "log2_tpm": 5.6294, "rank": 1, "ontology_color": "#C2185B", "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Spleen", "tissue_name": "Spleen", "organ_system": "Hemic / Immune", "color": "#E11D48", "uberon_id": "UBERON:0002106", "median_tpm": 42.1, "log2_tpm": 5.4296, "rank": 2, "ontology_color": "#778855", "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Lung", "tissue_name": "Lung", "organ_system": "Respiratory", "color": "#0D9488", "uberon_id": "UBERON:0002048", "median_tpm": 18.4, "log2_tpm": 4.278, "rank": 3, "ontology_color": "#00CCBB", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Cells_EBV-transformed_lymphocytes", "tissue_name": "Cells - EBV-transformed lymphocytes", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "EFO:0005292", "median_tpm": 14.5, "log2_tpm": 3.9542, "rank": 4, "ontology_color": "#99CC66", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Small_Intestine_Terminal_Ileum", "tissue_name": "Small Intestine - Terminal Ileum", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002116", "median_tpm": 12.3, "log2_tpm": 3.7334, "rank": 5, "ontology_color": "#555522", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001157", "median_tpm": 10.8, "log2_tpm": 3.5607, "rank": 6, "ontology_color": "#CC9955", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Colon_Sigmoid", "tissue_name": "Colon - Sigmoid", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001159", "median_tpm": 9.7, "log2_tpm": 3.4195, "rank": 7, "ontology_color": "#EEBB77", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Stomach", "tissue_name": "Stomach", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0000945", "median_tpm": 8.2, "log2_tpm": 3.2016, "rank": 8, "ontology_color": "#FFDD99", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002469", "median_tpm": 7.4, "log2_tpm": 3.0704, "rank": 9, "ontology_color": "#552200", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0004264", "median_tpm": 6.8, "log2_tpm": 2.9635, "rank": 10, "ontology_color": "#7777FF", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Gastroesophageal_Junction", "tissue_name": "Esophagus - Gastroesophageal Junction", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0007650", "median_tpm": 6.1, "log2_tpm": 2.8278, "rank": 11, "ontology_color": "#8B5A2B", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Not_Sun_Exposed_Suprapubic", "tissue_name": "Skin - Not Sun Exposed (Suprapubic)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0004264", "median_tpm": 5.9, "log2_tpm": 2.7866, "rank": 12, "ontology_color": "#0000FF", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Visceral_Omentum", "tissue_name": "Adipose - Visceral (Omentum)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0003688", "median_tpm": 5.3, "log2_tpm": 2.6554, "rank": 13, "ontology_color": "#FFA500", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Muscularis", "tissue_name": "Esophagus - Muscularis", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0004648", "median_tpm": 5.2, "log2_tpm": 2.6323, "rank": 14, "ontology_color": "#BB7744", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Minor_Salivary_Gland", "tissue_name": "Minor Salivary Gland", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001832", "median_tpm": 5.1, "log2_tpm": 2.6088, "rank": 15, "ontology_color": "#99BB88", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0002190", "median_tpm": 4.6, "log2_tpm": 2.4854, "rank": 16, "ontology_color": "#FF8C00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Liver", "tissue_name": "Liver", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002107", "median_tpm": 4.1, "log2_tpm": 2.3505, "rank": 17, "ontology_color": "#AABB66", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cells_Cultured_fibroblasts", "tissue_name": "Cells - Cultured fibroblasts", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "EFO:0002009", "median_tpm": 3.9, "log2_tpm": 2.2928, "rank": 18, "ontology_color": "#AAEE77", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Thyroid", "tissue_name": "Thyroid", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0002046", "median_tpm": 3.8, "log2_tpm": 2.263, "rank": 19, "ontology_color": "#006600", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Cortex", "tissue_name": "Kidney - Cortex", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001225", "median_tpm": 3.7, "log2_tpm": 2.2327, "rank": 20, "ontology_color": "#226666", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Ectocervix", "tissue_name": "Cervix - Ectocervix", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0012249", "median_tpm": 3.5, "log2_tpm": 2.1699, "rank": 21, "ontology_color": "#00AAAA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Breast_Mammary_Tissue", "tissue_name": "Breast - Mammary Tissue", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000310", "median_tpm": 3.4, "log2_tpm": 2.1375, "rank": 22, "ontology_color": "#33CCCC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Endocervix", "tissue_name": "Cervix - Endocervix", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000002", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 23, "ontology_color": "#008888", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Medulla", "tissue_name": "Kidney - Medulla", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0000362", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 24, "ontology_color": "#114444", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Vagina", "tissue_name": "Vagina", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000996", "median_tpm": 3.1, "log2_tpm": 2.0356, "rank": 25, "ontology_color": "#FF55AA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Adrenal_Gland", "tissue_name": "Adrenal Gland", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0002369", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 26, "ontology_color": "#33AA00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Bladder", "tissue_name": "Bladder", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001255", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 27, "ontology_color": "#AA8800", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Ovary", "tissue_name": "Ovary", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000992", "median_tpm": 2.8, "log2_tpm": 1.926, "rank": 28, "ontology_color": "#FFAACC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Uterus", "tissue_name": "Uterus", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000995", "median_tpm": 2.7, "log2_tpm": 1.8875, "rank": 29, "ontology_color": "#FF66FF", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Fallopian_Tube", "tissue_name": "Fallopian Tube", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0001303", "median_tpm": 2.6, "log2_tpm": 1.848, "rank": 30, "ontology_color": "#00CCCC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0000947", "median_tpm": 2.5, "log2_tpm": 1.8074, "rank": 31, "ontology_color": "#FF5555", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Prostate", "tissue_name": "Prostate", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0002367", "median_tpm": 2.4, "log2_tpm": 1.7655, "rank": 32, "ontology_color": "#DDDDDD", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Coronary", "tissue_name": "Artery - Coronary", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0001621", "median_tpm": 2.3, "log2_tpm": 1.7225, "rank": 33, "ontology_color": "#EE4444", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Tibial", "tissue_name": "Artery - Tibial", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0007610", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 34, "ontology_color": "#DD2222", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pituitary", "tissue_name": "Pituitary", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0000007", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 35, "ontology_color": "#AAFF99", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Atrial_Appendage", "tissue_name": "Heart - Atrial Appendage", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0006618", "median_tpm": 1.9, "log2_tpm": 1.5361, "rank": 36, "ontology_color": "#990000", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Left_Ventricle", "tissue_name": "Heart - Left Ventricle", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0002084", "median_tpm": 1.8, "log2_tpm": 1.4854, "rank": 37, "ontology_color": "#D32F2F", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Nerve_Tibial", "tissue_name": "Nerve - Tibial", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001323", "median_tpm": 1.7, "log2_tpm": 1.433, "rank": 38, "ontology_color": "#FFDD33", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Testis", "tissue_name": "Testis", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000473", "median_tpm": 1.5, "log2_tpm": 1.3219, "rank": 39, "ontology_color": "#AAAAAA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pancreas", "tissue_name": "Pancreas", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001264", "median_tpm": 1.2, "log2_tpm": 1.1375, "rank": 40, "ontology_color": "#995522", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Muscle_Skeletal", "tissue_name": "Muscle - Skeletal", "organ_system": "Musculoskeletal", "color": "#D97706", "uberon_id": "UBERON:0001134", "median_tpm": 0.8, "log2_tpm": 0.848, "rank": 41, "ontology_color": "#AAEEFF", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Spinal_cord_cervical_c-1", "tissue_name": "Brain - Spinal cord (cervical c-1)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002726", "median_tpm": 0.48, "log2_tpm": 0.5656, "rank": 42, "ontology_color": "#D1C4E9", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cortex", "tissue_name": "Brain - Cortex", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001851", "median_tpm": 0.45, "log2_tpm": 0.5361, "rank": 43, "ontology_color": "#7B1FA2", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Frontal_Cortex_BA9", "tissue_name": "Brain - Frontal Cortex (BA9)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0009834", "median_tpm": 0.42, "log2_tpm": 0.5059, "rank": 44, "ontology_color": "#9C27B0", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hypothalamus", "tissue_name": "Brain - Hypothalamus", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001898", "median_tpm": 0.41, "log2_tpm": 0.4957, "rank": 45, "ontology_color": "#BA68C8", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Anterior_cingulate_cortex_BA24", "tissue_name": "Brain - Anterior cingulate cortex (BA24)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0009835", "median_tpm": 0.38, "log2_tpm": 0.4647, "rank": 46, "ontology_color": "#EEEE22", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hippocampus", "tissue_name": "Brain - Hippocampus", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002310", "median_tpm": 0.35, "log2_tpm": 0.433, "rank": 47, "ontology_color": "#AB47BC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Amygdala", "tissue_name": "Brain - Amygdala", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001876", "median_tpm": 0.33, "log2_tpm": 0.4114, "rank": 48, "ontology_color": "#EEEE00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Substantia_nigra", "tissue_name": "Brain - Substantia nigra", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002038", "median_tpm": 0.32, "log2_tpm": 0.4005, "rank": 49, "ontology_color": "#B39DDB", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Nucleus_accumbens_basal_ganglia", "tissue_name": "Brain - Nucleus accumbens (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001882", "median_tpm": 0.31, "log2_tpm": 0.3896, "rank": 50, "ontology_color": "#CE93D8", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Caudate_basal_ganglia", "tissue_name": "Brain - Caudate (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002420", "median_tpm": 0.29, "log2_tpm": 0.3674, "rank": 51, "ontology_color": "#EEEE55", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Putamen_basal_ganglia", "tissue_name": "Brain - Putamen (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001874", "median_tpm": 0.28, "log2_tpm": 0.3561, "rank": 52, "ontology_color": "#E1BEE7", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellar_Hemisphere", "tissue_name": "Brain - Cerebellar Hemisphere", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002245", "median_tpm": 0.24, "log2_tpm": 0.3103, "rank": 53, "ontology_color": "#EEDD00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellum", "tissue_name": "Brain - Cerebellum", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002037", "median_tpm": 0.22, "log2_tpm": 0.2869, "rank": 54, "ontology_color": "#EECC00", "semantic_role": "nominal", "semantic_color": "#0D9488"}], "organ_systems": [{"name": "Hemic / Immune", "median_tpm": 45.3, "mean_tpm": 45.3, "max_tpm": 48.5, "min_tpm": 42.1, "tissue_count": 2, "tissues": ["Whole Blood", "Spleen"], "color": "#E11D48"}, {"name": "Respiratory", "median_tpm": 18.4, "mean_tpm": 18.4, "max_tpm": 18.4, "min_tpm": 18.4, "tissue_count": 1, "tissues": ["Lung"], "color": "#0D9488"}, {"name": "Digestive / Gastrointestinal", "median_tpm": 7.4, "mean_tpm": 7.2222, "max_tpm": 12.3, "min_tpm": 1.2, "tissue_count": 9, "tissues": ["Small Intestine - Terminal Ileum", "Colon - Transverse", "Colon - Sigmoid", "Stomach", "Esophagus - Mucosa", "Esophagus - Gastroesophageal Junction", "Esophagus - Muscularis", "Liver", "Pancreas"], "color": "#D97706"}, {"name": "Adipose / Integumentary", "median_tpm": 4.6, "mean_tpm": 5.2364, "max_tpm": 14.5, "min_tpm": 1.7, "tissue_count": 11, "tissues": ["Cells - EBV-transformed lymphocytes", "Skin - Sun Exposed (Lower leg)", "Skin - Not Sun Exposed (Suprapubic)", "Adipose - Visceral (Omentum)", "Minor Salivary Gland", "Adipose - Subcutaneous", "Cells - Cultured fibroblasts", "Kidney - Cortex", "Kidney - Medulla", "Bladder", "Nerve - Tibial"], "color": "#4F46E5"}, {"name": "Endocrine", "median_tpm": 2.9, "mean_tpm": 2.9333, "max_tpm": 3.8, "min_tpm": 2.1, "tissue_count": 3, "tissues": ["Thyroid", "Adrenal Gland", "Pituitary"], "color": "#059669"}, {"name": "Reproductive", "median_tpm": 2.8, "mean_tpm": 2.8, "max_tpm": 3.5, "min_tpm": 1.5, "tissue_count": 9, "tissues": ["Cervix - Ectocervix", "Breast - Mammary Tissue", "Cervix - Endocervix", "Vagina", "Ovary", "Uterus", "Fallopian Tube", "Prostate", "Testis"], "color": "#0D9488"}, {"name": "Cardiovascular", "median_tpm": 2.1, "mean_tpm": 2.12, "max_tpm": 2.5, "min_tpm": 1.8, "tissue_count": 5, "tissues": ["Artery - Aorta", "Artery - Coronary", "Artery - Tibial", "Heart - Atrial Appendage", "Heart - Left Ventricle"], "color": "#E11D48"}, {"name": "Musculoskeletal", "median_tpm": 0.8, "mean_tpm": 0.8, "max_tpm": 0.8, "min_tpm": 0.8, "tissue_count": 1, "tissues": ["Muscle - Skeletal"], "color": "#D97706"}, {"name": "Central Nervous System", "median_tpm": 0.33, "mean_tpm": 0.3446, "max_tpm": 0.48, "min_tpm": 0.22, "tissue_count": 13, "tissues": ["Brain - Spinal cord (cervical c-1)", "Brain - Cortex", "Brain - Frontal Cortex (BA9)", "Brain - Hypothalamus", "Brain - Anterior cingulate cortex (BA24)", "Brain - Hippocampus", "Brain - Amygdala", "Brain - Substantia nigra", "Brain - Nucleus accumbens (basal ganglia)", "Brain - Caudate (basal ganglia)", "Brain - Putamen (basal ganglia)", "Brain - Cerebellar Hemisphere", "Brain - Cerebellum"], "color": "#4F46E5"}], "eqtls": [{"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 2.1e-15, "neg_log10_p_value": 14.6778, "nes": 0.84, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 3.8e-14, "neg_log10_p_value": 13.4202, "nes": 0.79, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574900, "ref_allele": "G", "alt_allele": "A", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 4.5e-11, "neg_log10_p_value": 10.3468, "nes": 0.62, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31574100_C_A_b38", "rs_id": "rs1800630", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574100, "ref_allele": "C", "alt_allele": "A", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 8.7e-10, "neg_log10_p_value": 9.0605, "nes": 0.58, "effect_direction": "positive", "tss_distance": -1465, "maf": 0.15, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 1.5e-09, "neg_log10_p_value": 8.8239, "nes": 0.53, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574900, "ref_allele": "G", "alt_allele": "A", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.9e-09, "neg_log10_p_value": 8.7212, "nes": 0.55, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31576100_A_G_b38", "rs_id": "rs1799964", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31576100, "ref_allele": "A", "alt_allele": "G", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.2e-08, "neg_log10_p_value": 7.9208, "nes": -0.47, "effect_direction": "negative", "tss_distance": 535, "maf": 0.24, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 7.3e-08, "neg_log10_p_value": 7.1367, "nes": 0.46, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 9.1e-08, "neg_log10_p_value": 7.041, "nes": 0.44, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Liver", "tissue_name": "Liver", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 3.4e-07, "neg_log10_p_value": 6.4685, "nes": 0.41, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31577200_T_C_b38", "rs_id": "rs1800759", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31577200, "ref_allele": "T", "alt_allele": "C", "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 5.4e-07, "neg_log10_p_value": 6.2676, "nes": -0.38, "effect_direction": "negative", "tss_distance": 1635, "maf": 0.31, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 1.1e-06, "neg_log10_p_value": 5.9586, "nes": 0.36, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31578100_G_C_b38", "rs_id": "rs9268852", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31578100, "ref_allele": "G", "alt_allele": "C", "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.2e-06, "neg_log10_p_value": 5.6576, "nes": -0.34, "effect_direction": "negative", "tss_distance": 2535, "maf": 0.28, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.5e-06, "neg_log10_p_value": 5.6021, "nes": 0.35, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Thyroid", "tissue_name": "Thyroid", "tissue_color": "#059669", "organ_system": "Endocrine", "p_value": 4.1e-06, "neg_log10_p_value": 5.3872, "nes": 0.32, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31573800_A_T_b38", "rs_id": "rs1800610", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31573800, "ref_allele": "A", "alt_allele": "T", "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 4.2e-06, "neg_log10_p_value": 5.3768, "nes": 0.33, "effect_direction": "positive", "tss_distance": -1765, "maf": 0.21, "is_lead": false}, {"variant_id": "chr6_31576500_C_G_b38", "rs_id": "rs2857602", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31576500, "ref_allele": "C", "alt_allele": "G", "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 6.8e-06, "neg_log10_p_value": 5.1675, "nes": -0.29, "effect_direction": "negative", "tss_distance": 935, "maf": 0.35, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "tissue_color": "#E11D48", "organ_system": "Cardiovascular", "p_value": 8.3e-06, "neg_log10_p_value": 5.0809, "nes": 0.3, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}], "citation": {"text": "The GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020). doi:10.1126/science.aaz1776", "disclaimer": "GTEx expression baselines and eQTL regulatory associations are derived from post-mortem adult human donor tissues, represent baseline normal expression, and are intended strictly for scientific research purposes rather than clinical diagnostic or medical decision-making."}}
   </script>
 
   <div class="dashboard-shell">
@@ -573,7 +563,7 @@
 
         <div class="telemetry-meta">
           <div>Release: <span id="header-dataset">gtex_v10</span> (<span id="header-gencode-ver">v39</span>)</div>
-          <div>Synced: <span id="header-generated-at">2026-10-23T19:01:52Z</span></div>
+          <div>Synced: <span id="header-generated-at">2026-12-16T18:28:11Z</span></div>
         </div>
       </div>
     </header>
@@ -677,7 +667,7 @@
           <button id="physics-reset-btn" type="button" class="ctrl-btn ctrl-active" onclick="resetPhysicsNetwork()">Reset Network</button>
         </div>
       </div>
-      <div style="position: relative; overflow: hidden;">
+      <div id="physics-stage" style="position: relative; overflow: hidden;">
         <svg id="physics-viewport" viewBox="0 0 1000 580" width="1000" height="580"></svg>
         <div id="physics-tooltip" class="floating-tooltip hidden"></div>
       </div>
@@ -770,7 +760,7 @@
           <p class="section-desc">Searchable empirical records formatted with tabular monospaced numerals and thin horizontal row dividers.</p>
         </div>
         <div class="control-group">
-          <input type="text" id="table-search" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="renderTable()">
+          <input type="text" id="table-search" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="debouncedRenderTable()">
           <select id="table-dataset-select" class="ctrl-select" onchange="renderTable()">
             <option value="expression">54 Tissue Expression Atlas</option>
             <option value="eqtls">cis-eQTL Associations</option>
@@ -818,6 +808,15 @@
   <!-- APPLICATION LOGIC, THEME ENGINE, 2D SVG CHARTS, 3D WEBGL/SOFTWARE ENGINE & SSE LIVE SYNC -->
   <script>
     let gtexData = JSON.parse(document.getElementById("gtex-dashboard-data").textContent);
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     // Semantic Data Visualization Palette (DESIGN.md Section 5)
     const PALETTE = {
@@ -870,7 +869,13 @@
       return String(fallback).toLowerCase() === "dark";
     }
 
-    function applyResolvedTheme(dark, mode) {
+    function resolveThemeIsDark(mode) {
+      if (mode === "dark") return true;
+      if (mode === "light") return false;
+      return resolveSystemDarkPreference();
+    }
+
+    function applyResolvedTheme(dark, mode, skipRender) {
       isDarkMode = Boolean(dark);
       const root = document.documentElement;
       if (isDarkMode) {
@@ -898,7 +903,10 @@
         }
       });
 
-      rerenderActiveViews();
+      markAllTabsDirty();
+      if (!skipRender) {
+        rerenderActiveViews();
+      }
     }
 
     function setThemeMode(mode) {
@@ -908,23 +916,15 @@
       themeMode = mode;
       try {
         localStorage.setItem("gtex_theme_mode", mode);
-        localStorage.setItem("gtex_theme", mode);
       } catch (e) {}
 
-      const resolvedDark = mode === "dark" ? true : (mode === "light" ? false : resolveSystemDarkPreference());
-      applyResolvedTheme(resolvedDark, mode);
+      applyResolvedTheme(resolveThemeIsDark(mode), mode);
     }
 
-    function toggleTheme() {
-      // Backwards-compatible helper cycling light -> dark -> system
-      const nextMode = themeMode === "dark" ? "light" : (themeMode === "light" ? "system" : "dark");
-      setThemeMode(nextMode);
-    }
-
-    function initTheme() {
+    function initTheme(skipRender) {
       let stored = null;
       try {
-        stored = localStorage.getItem("gtex_theme_mode") || localStorage.getItem("gtex_theme");
+        stored = localStorage.getItem("gtex_theme_mode");
       } catch (e) {}
 
       if (stored === "light" || stored === "dark" || stored === "system") {
@@ -949,8 +949,7 @@
         } catch (e) {}
       }
 
-      const resolvedDark = themeMode === "dark" ? true : (themeMode === "light" ? false : resolveSystemDarkPreference());
-      applyResolvedTheme(resolvedDark, themeMode);
+      applyResolvedTheme(resolveThemeIsDark(themeMode), themeMode, skipRender);
     }
 
     function activeThemeTokens() {
@@ -1008,9 +1007,75 @@
       return PALETTE.emerald;
     }
 
+    function semanticColorForOrganRatio(ratio) {
+      if (ratio >= 0.65) return PALETTE.rose;
+      if (ratio >= 0.25) return PALETTE.indigo;
+      if (ratio >= 0.10) return PALETTE.amber;
+      return PALETTE.teal;
+    }
+
+    function semanticColorForNes(nes) {
+      if (nes > 0) return PALETTE.emerald;
+      if (nes < 0) return PALETTE.rose;
+      return PALETTE.teal;
+    }
+
+    function semanticColorForEqtl3D(eqtl) {
+      if (eqtl.is_lead) return semanticColorForNes(eqtl.nes);
+      return Math.abs(eqtl.tss_distance) > 1000 ? PALETTE.amber : PALETTE.indigo;
+    }
+
+    function nesTextClass(nes) {
+      if (nes > 0) return "text-emerald";
+      if (nes < 0) return "text-rose";
+      return "text-muted";
+    }
+
+    function tauBadgeClassForValue(tv) {
+      if (tv >= 0.85) return "status-badge status-critical";
+      if (tv >= 0.50) return "status-badge status-warning";
+      return "status-badge status-nominal";
+    }
+
     // -------------------------------------------------------------
     // 3. NAVIGATION & INCREMENTAL VIEW RE-RENDERING
     // -------------------------------------------------------------
+    let initialViewsRendered = false;
+    const dirtyTabs = {
+      expression: true,
+      organs: true,
+      eqtls: true,
+      table: true,
+      physics: true,
+      structural: true
+    };
+
+    function markAllTabsDirty() {
+      dirtyTabs.expression = true;
+      dirtyTabs.organs = true;
+      dirtyTabs.eqtls = true;
+      dirtyTabs.table = true;
+      dirtyTabs.physics = true;
+      dirtyTabs.structural = true;
+    }
+
+    function renderTabView(tabId) {
+      if (tabId === "expression") {
+        renderExpressionChart();
+      } else if (tabId === "organs") {
+        renderOrganSystems();
+      } else if (tabId === "eqtls") {
+        renderEqtlChart();
+      } else if (tabId === "table") {
+        renderTable();
+      } else if (tabId === "physics") {
+        initPhysicsNetwork();
+      } else if (tabId === "structural") {
+        initStructural3D();
+      }
+      dirtyTabs[tabId] = false;
+    }
+
     function switchTab(tabId) {
       currentTab = tabId;
       const allTabs = ["expression", "physics", "structural", "organs", "eqtls", "table"];
@@ -1031,17 +1096,19 @@
     }
 
     function rerenderActiveViews() {
-      renderExpressionChart();
-      renderOrganSystems();
-      renderEqtlChart();
-      renderTable();
-      if (currentTab === "physics" || physicsInitialized) {
-        initPhysicsNetwork();
-        drawPhysics();
+      if (!initialViewsRendered) {
+        renderTabView("expression");
+        renderTabView("organs");
+        renderTabView("eqtls");
+        renderTabView("table");
+        initialViewsRendered = true;
+        if (currentTab === "physics" || currentTab === "structural") {
+          renderTabView(currentTab);
+        }
+        return;
       }
-      if (currentTab === "structural" || structuralInitialized) {
-        initStructural3D();
-        drawStructural3D();
+      if (dirtyTabs[currentTab] || currentTab === "physics" || currentTab === "structural") {
+        renderTabView(currentTab);
       }
     }
 
@@ -1072,6 +1139,10 @@
       const container = document.getElementById("expression-chart-container");
       if (!container) return;
       const items = [...(gtexData.expression || [])];
+      if (items.length === 0) {
+        container.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No median tissue expression records available for this query.</div>';
+        return;
+      }
 
       if (currentSort === "value") {
         items.sort((a, b) => b.median_tpm - a.median_tpm || a.tissue_name.localeCompare(b.tissue_name));
@@ -1097,7 +1168,7 @@
         ? maxTpm
         : Math.max(...items.map(t => t.log2_tpm), 1.0);
 
-      let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" class="w-full h-auto" style="background: transparent;">';
+      let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + chartWidth + ' ' + chartHeight + '" style="width: 100%; height: auto; display: block; background: transparent;">';
       svg += '<style>' +
         '.t-label { font-family: var(--font-sans); font-size: 11px; fill: ' + tokens.textPrimary + '; text-anchor: end; dominant-baseline: middle; }' +
         '.t-val { font-family: var(--font-mono); font-size: 10px; fill: ' + tokens.textSecondary + '; dominant-baseline: middle; font-variant-numeric: tabular-nums; }' +
@@ -1121,12 +1192,13 @@
         const y = topMargin + idx * (barHeight + gap);
         const val = currentScale === "linear" ? item.median_tpm : item.log2_tpm;
         const w = Math.max(2, (val / maxVal) * plotWidth);
-        const barColor = semanticColorForTissue(item, maxTpm);
-        const label = item.tissue_name.length > 34 ? item.tissue_name.substring(0, 32) + "..." : item.tissue_name;
+        const barColor = escapeHtml(semanticColorForTissue(item, maxTpm));
+        const rawLabel = String(item.tissue_name || "");
+        const label = escapeHtml(rawLabel.length > 34 ? rawLabel.substring(0, 32) + "..." : rawLabel);
 
         svg += '<text x="' + (leftMargin - 10) + '" y="' + (y + barHeight / 2) + '" class="t-label">' + label + '</text>';
-        svg += '<rect x="' + leftMargin + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + barHeight + '" fill="' + barColor + '" rx="2" data-tissue="' + item.tissue_id + '">' +
-               '<title>' + item.tissue_name + ' (' + item.organ_system + '): ' + item.median_tpm + ' TPM | log2: ' + item.log2_tpm + '</title>' +
+        svg += '<rect x="' + leftMargin + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + barHeight + '" fill="' + barColor + '" rx="2" data-tissue="' + escapeHtml(item.tissue_id) + '">' +
+               '<title>' + escapeHtml(item.tissue_name) + ' (' + escapeHtml(item.organ_system) + '): ' + escapeHtml(item.median_tpm) + ' TPM | log2: ' + escapeHtml(item.log2_tpm) + '</title>' +
                '</rect>';
         svg += '<text x="' + (leftMargin + w + 8) + '" y="' + (y + barHeight / 2) + '" class="t-val">' + val.toFixed(2) + '</text>';
       });
@@ -1145,6 +1217,7 @@
     let physicsRunning = true;
     let draggedNode = null;
     let hoveredNode = null;
+    let lastHoveredPhysicsNode = null;
     let selectedOrganFilter = "ALL";
     let physicsZoom = 1.0;
     let physicsPanX = 0.0;
@@ -1152,6 +1225,8 @@
     let isPanningViewport = false;
     let panStartClientX = 0;
     let panStartClientY = 0;
+    let panOriginX = 0;
+    let panOriginY = 0;
     const VIEWPORT_W = 1000;
     const VIEWPORT_H = 580;
 
@@ -1159,11 +1234,13 @@
       const select = document.getElementById("physics-organ-filter");
       if (!select) return;
       const currentVal = select.value || "ALL";
-      select.innerHTML = '<option value="ALL">All 9 Organ Systems</option>';
-      (gtexData.organ_systems || []).forEach(os => {
+      const systems = gtexData.organ_systems || [];
+      let opts = '<option value="ALL">All ' + systems.length + ' Organ Systems</option>';
+      systems.forEach(os => {
         const selAttr = os.name === currentVal ? ' selected' : '';
-        select.innerHTML += '<option value="' + os.name + '"' + selAttr + '>' + os.name + ' (' + os.tissue_count + ')</option>';
+        opts += '<option value="' + escapeHtml(os.name) + '"' + selAttr + '>' + escapeHtml(os.name) + ' (' + escapeHtml(os.tissue_count) + ')</option>';
       });
+      select.innerHTML = opts;
     }
 
     function initPhysicsNetwork() {
@@ -1208,7 +1285,7 @@
         const angle = (i / numOrgans) * Math.PI * 2 - Math.PI / 2;
         const dist = 175;
         const ratio = os.median_tpm / maxOrganTpm;
-        const semColor = ratio >= 0.65 ? PALETTE.rose : (ratio >= 0.25 ? PALETTE.indigo : (ratio >= 0.1 ? PALETTE.amber : PALETTE.teal));
+        const semColor = semanticColorForOrganRatio(ratio);
         const node = {
           id: "hub_" + os.name,
           type: "hub",
@@ -1262,10 +1339,17 @@
             target: hub,
             length: 58 + (54 - t.rank) * 0.45,
             stiffness: 0.045,
-            color: semColor
+            color: semColor,
+            rgb: hexToRgb(semColor)
           });
         }
       });
+    }
+
+    function wakePhysicsLoop() {
+      if (physicsRunning && !physicsAnimId && currentTab === "physics") {
+        physicsLoop();
+      }
     }
 
     function zoomPhysicsViewport(factor) {
@@ -1275,7 +1359,11 @@
 
     function filterPhysicsOrgan(organName) {
       selectedOrganFilter = organName;
-      drawPhysics();
+      if (physicsRunning && !physicsAnimId && currentTab === "physics") {
+        physicsLoop();
+      } else {
+        drawPhysics();
+      }
     }
 
     function togglePhysicsSimulation() {
@@ -1296,15 +1384,17 @@
       physicsZoom = 1.0;
       physicsPanX = 0.0;
       physicsPanY = 0.0;
+      lastHoveredPhysicsNode = null;
       setupPhysicsNodes();
       if (!physicsRunning) {
         physicsRunning = true;
         const btn = document.getElementById("physics-pause-btn");
         if (btn) btn.textContent = "Pause Physics";
       }
-      drawPhysics();
       if (!physicsAnimId && currentTab === "physics") {
         physicsLoop();
+      } else {
+        drawPhysics();
       }
     }
 
@@ -1370,6 +1460,7 @@
         }
       });
 
+      let kineticEnergy = 0;
       physicsNodes.forEach(n => {
         if (n === draggedNode) return;
         n.vx += (cx - n.x) * kCenterGravity;
@@ -1380,7 +1471,9 @@
         n.y += n.vy;
         n.x = Math.max(n.radius + 14, Math.min(VIEWPORT_W - n.radius - 14, n.x));
         n.y = Math.max(n.radius + 14, Math.min(VIEWPORT_H - n.radius - 14, n.y));
+        kineticEnergy += n.vx * n.vx + n.vy * n.vy;
       });
+      return kineticEnergy;
     }
 
     function drawPhysics() {
@@ -1390,18 +1483,22 @@
       const tokens = activeThemeTokens();
       const tx = (VIEWPORT_W / 2) * (1 - physicsZoom) + physicsPanX;
       const ty = (VIEWPORT_H / 2) * (1 - physicsZoom) + physicsPanY;
+      const edgeAlpha = isDarkMode ? 0.36 : 0.42;
 
-      let out = '<g id="physics-transform-group" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + physicsZoom.toFixed(3) + ')">';
+      const parts = [
+        '<g id="physics-transform-group" transform="translate(' + tx.toFixed(1) + ',' + ty.toFixed(1) + ') scale(' + physicsZoom.toFixed(3) + ')">'
+      ];
 
       // Semi-transparent edge strokes derived from connected node state (DESIGN.md Section 5)
       physicsEdges.forEach(e => {
         if (selectedOrganFilter !== "ALL" && e.source.organ_system !== selectedOrganFilter) return;
-        const rgb = hexToRgb(e.color || PALETTE.teal);
-        const alpha = isDarkMode ? 0.36 : 0.42;
-        const edgeStroke = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + alpha + ")";
-        out += '<line x1="' + e.source.x.toFixed(1) + '" y1="' + e.source.y.toFixed(1) +
-               '" x2="' + e.target.x.toFixed(1) + '" y2="' + e.target.y.toFixed(1) +
-               '" stroke="' + edgeStroke + '" stroke-width="1.35" />';
+        const rgb = e.rgb || hexToRgb(e.color || PALETTE.teal);
+        const edgeStroke = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + edgeAlpha + ")";
+        parts.push(
+          '<line x1="' + e.source.x.toFixed(1) + '" y1="' + e.source.y.toFixed(1) +
+          '" x2="' + e.target.x.toFixed(1) + '" y2="' + e.target.y.toFixed(1) +
+          '" stroke="' + edgeStroke + '" stroke-width="1.35" />'
+        );
       });
 
       physicsNodes.forEach(n => {
@@ -1409,32 +1506,40 @@
         const alpha = isDimmed ? 0.15 : 1.0;
 
         if (n.type === "hub") {
-          const strokeCol = tokens.textPrimary;
-          out += '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
-                 '" fill="' + n.color + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="2" data-node-id="' + n.id + '" />';
-          out += '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 13).toFixed(1) +
-                 '" text-anchor="middle" font-family="var(--font-sans)" font-size="10" font-weight="600" fill="' + tokens.textPrimary + '" opacity="' + alpha + '">' + n.name + '</text>';
+          parts.push(
+            '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
+            '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + tokens.textPrimary + '" stroke-width="2" data-node-id="' + escapeHtml(n.id) + '" />',
+            '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 13).toFixed(1) +
+            '" text-anchor="middle" font-family="var(--font-sans)" font-size="10" font-weight="600" fill="' + tokens.textPrimary + '" opacity="' + alpha + '">' + escapeHtml(n.name) + '</text>'
+          );
         } else {
-          const strokeCol = tokens.bgCard;
           const sw = (n === hoveredNode || n === draggedNode) ? 2.5 : 1.2;
-          out += '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
-                 '" fill="' + n.color + '" fill-opacity="' + alpha + '" stroke="' + strokeCol + '" stroke-width="' + sw + '" data-node-id="' + n.id + '" />';
+          parts.push(
+            '<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="' + n.radius.toFixed(1) +
+            '" fill="' + escapeHtml(n.color) + '" fill-opacity="' + alpha + '" stroke="' + tokens.bgCard + '" stroke-width="' + sw + '" data-node-id="' + escapeHtml(n.id) + '" />'
+          );
           if (n.rank <= 6 && !isDimmed) {
-            out += '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 11).toFixed(1) +
-                   '" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="' + tokens.textSecondary + '">' + n.name.substring(0, 18) + '</text>';
+            parts.push(
+              '<text x="' + n.x.toFixed(1) + '" y="' + (n.y + n.radius + 11).toFixed(1) +
+              '" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="' + tokens.textSecondary + '">' + escapeHtml(String(n.name || "").substring(0, 18)) + '</text>'
+            );
           }
         }
       });
 
-      out += '</g>';
-      viewport.innerHTML = out;
+      parts.push('</g>');
+      viewport.innerHTML = parts.join("");
     }
 
     function physicsLoop() {
       if (physicsRunning && currentTab === "physics") {
-        updatePhysics();
+        const kineticEnergy = updatePhysics();
         drawPhysics();
-        physicsAnimId = requestAnimationFrame(physicsLoop);
+        if (draggedNode || kineticEnergy >= 0.001) {
+          physicsAnimId = requestAnimationFrame(physicsLoop);
+        } else {
+          physicsAnimId = null;
+        }
       } else {
         physicsAnimId = null;
       }
@@ -1477,15 +1582,61 @@
         draggedNode = hit;
         hit.vx = 0;
         hit.vy = 0;
+        wakePhysicsLoop();
       } else {
         isPanningViewport = true;
-        panStartClientX = evt.clientX - physicsPanX;
-        panStartClientY = evt.clientY - physicsPanY;
+        panStartClientX = evt.clientX;
+        panStartClientY = evt.clientY;
+        panOriginX = physicsPanX;
+        panOriginY = physicsPanY;
+      }
+    }
+
+    function updatePhysicsTooltip(hit, pos) {
+      const tooltip = document.getElementById("physics-tooltip");
+      if (!tooltip) return;
+      const stage = document.getElementById("physics-stage");
+      if (!hit || !stage) {
+        tooltip.classList.add("hidden");
+        lastHoveredPhysicsNode = null;
+        return;
+      }
+      const stageRect = stage.getBoundingClientRect();
+      tooltip.classList.remove("hidden");
+      tooltip.style.left = Math.min(stageRect.width - 230, Math.max(12, pos.clientX - stageRect.left + 14)) + "px";
+      tooltip.style.top = Math.max(12, pos.clientY - stageRect.top - 10) + "px";
+
+      if (hit === lastHoveredPhysicsNode) return;
+      lastHoveredPhysicsNode = hit;
+
+      if (hit.type === "hub") {
+        tooltip.innerHTML =
+          '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + ' (Organ Hub)</div>' +
+          '<div class="font-mono">System Median: <strong>' + escapeHtml(hit.median_tpm) + ' TPM</strong></div>' +
+          '<div class="font-mono">Connected Sites: <strong>' + escapeHtml(hit.tissue_count) + '</strong></div>';
+      } else {
+        const totalSites = (gtexData.expression || []).length;
+        tooltip.innerHTML =
+          '<div style="font-weight: 600; color: ' + escapeHtml(hit.color) + '; margin-bottom: 4px;">' + escapeHtml(hit.name) + '</div>' +
+          '<div>System: <strong>' + escapeHtml(hit.organ_system) + '</strong></div>' +
+          '<div class="font-mono">Median: <strong class="text-teal">' + escapeHtml(hit.median_tpm) + ' TPM</strong> (log2: ' + escapeHtml(hit.log2_tpm) + ')</div>' +
+          '<div class="font-mono">Atlas Rank: <strong>#' + escapeHtml(hit.rank) + ' / ' + totalSites + '</strong></div>';
       }
     }
 
     function onViewportMouseMove(evt) {
       if (currentTab !== "physics") return;
+      if (isPanningViewport) {
+        const viewport = document.getElementById("physics-viewport");
+        const rect = viewport ? viewport.getBoundingClientRect() : { width: VIEWPORT_W, height: VIEWPORT_H };
+        const scaleX = VIEWPORT_W / (rect.width || VIEWPORT_W);
+        const scaleY = VIEWPORT_H / (rect.height || VIEWPORT_H);
+        physicsPanX = panOriginX + (evt.clientX - panStartClientX) * scaleX;
+        physicsPanY = panOriginY + (evt.clientY - panStartClientY) * scaleY;
+        drawPhysics();
+        return;
+      }
+
       const pos = getViewportCoords(evt);
       if (draggedNode) {
         draggedNode.x = pos.x;
@@ -1493,37 +1644,11 @@
         draggedNode.vx = 0;
         draggedNode.vy = 0;
         if (!physicsRunning) drawPhysics();
-      } else if (isPanningViewport) {
-        physicsPanX = evt.clientX - panStartClientX;
-        physicsPanY = evt.clientY - panStartClientY;
-        drawPhysics();
-      } else {
-        const hit = findNodeAt(pos.x, pos.y);
-        hoveredNode = hit;
-        const tooltip = document.getElementById("physics-tooltip");
-        const sec = document.getElementById("tab-content-physics");
-        if (hit && tooltip && sec) {
-          const secRect = sec.getBoundingClientRect();
-          tooltip.classList.remove("hidden");
-          tooltip.style.left = Math.min(secRect.width - 230, Math.max(12, pos.clientX - secRect.left + 14)) + "px";
-          tooltip.style.top = Math.max(12, pos.clientY - secRect.top - 10) + "px";
-
-          if (hit.type === "hub") {
-            tooltip.innerHTML =
-              '<div style="font-weight: 600; color: ' + hit.color + '; margin-bottom: 4px;">' + hit.name + ' (Organ Hub)</div>' +
-              '<div class="font-mono">System Median: <strong>' + hit.median_tpm + ' TPM</strong></div>' +
-              '<div class="font-mono">Connected Sites: <strong>' + hit.tissue_count + '</strong></div>';
-          } else {
-            tooltip.innerHTML =
-              '<div style="font-weight: 600; color: ' + hit.color + '; margin-bottom: 4px;">' + hit.name + '</div>' +
-              '<div>System: <strong>' + hit.organ_system + '</strong></div>' +
-              '<div class="font-mono">Median: <strong class="text-teal">' + hit.median_tpm + ' TPM</strong> (log2: ' + hit.log2_tpm + ')</div>' +
-              '<div class="font-mono">Atlas Rank: <strong>#' + hit.rank + ' / 54</strong></div>';
-          }
-        } else if (tooltip) {
-          tooltip.classList.add("hidden");
-        }
+        return;
       }
+
+      hoveredNode = findNodeAt(pos.x, pos.y);
+      updatePhysicsTooltip(hoveredNode, pos);
     }
 
     function onViewportMouseUp() {
@@ -1546,6 +1671,7 @@
           draggedNode = hit;
           hit.vx = 0;
           hit.vy = 0;
+          wakePhysicsLoop();
           evt.preventDefault();
         }
       }
@@ -1576,8 +1702,6 @@
     let structuralRotX = 0.32;
     let structuralRotY = -0.55;
     let structuralZoom = 1.0;
-    let structuralPanX = 0.0;
-    let structuralPanY = 0.0;
     let structuralAutoRotate = true;
     let structuralAnimId = null;
     let structuralDragging = false;
@@ -1586,13 +1710,23 @@
     let structuralProjectedPoints = [];
     let structuralUseWebGL = false;
     let structuralWebGLAvailable = false;
+    let lastHoveredStructuralNode = null;
+
+    function buildColorCache(hex) {
+      const rgb = hexToRgb(hex);
+      return { rgb: rgb, rgbNorm: [rgb.r / 255, rgb.g / 255, rgb.b / 255] };
+    }
 
     function buildStructuralGeometry() {
       structuralNodes = [];
       structuralBonds = [];
+      lastHoveredStructuralNode = null;
       const meta = gtexData.metadata || {};
       const eqtls = gtexData.eqtls || [];
       const organs = gtexData.organ_systems || [];
+      const tealColor = buildColorCache(PALETTE.teal);
+      const emeraldColor = buildColorCache(PALETTE.emerald);
+      const indigoColor = buildColorCache(PALETTE.indigo);
 
       // 1. Helical Chromosomal Locus Backbone (24 segments spanning TSS & gene body)
       const backboneCount = 24;
@@ -1603,6 +1737,7 @@
         const by = Math.sin(angle) * 32;
         const bz = Math.cos(angle) * 32;
         const isTss = i === Math.floor(backboneCount / 2);
+        const colCache = isTss ? emeraldColor : tealColor;
         structuralNodes.push({
           id: "backbone_" + i,
           kind: isTss ? "tss" : "backbone",
@@ -1612,13 +1747,17 @@
           y: by,
           z: bz,
           radius: isTss ? 8.5 : 4.2,
-          color: isTss ? PALETTE.emerald : PALETTE.teal
+          color: isTss ? PALETTE.emerald : PALETTE.teal,
+          rgb: colCache.rgb,
+          rgbNorm: colCache.rgbNorm
         });
         if (i > 0) {
           structuralBonds.push({
             a: i - 1,
             b: i,
             color: PALETTE.teal,
+            rgb: tealColor.rgb,
+            rgbNorm: tealColor.rgbNorm,
             width: 2.0
           });
         }
@@ -1627,7 +1766,11 @@
       const tssIndex = Math.floor(backboneCount / 2);
 
       // 2. cis-eQTL Spatial Regulatory Nodes positioned by TSS distance, NES slope, and -log10(p)
-      const maxP = Math.max(...eqtls.map(e => e.neg_log10_p_value), 10.0);
+      let maxP = 10.0;
+      for (let i = 0; i < eqtls.length; i++) {
+        if (eqtls[i].neg_log10_p_value > maxP) maxP = eqtls[i].neg_log10_p_value;
+      }
+      const eqtlColorMap = {};
       eqtls.forEach((e, idx) => {
         const distNorm = Math.max(-1, Math.min(1, (e.tss_distance || 0) / 2500));
         const pNorm = Math.max(0.15, Math.min(1, e.neg_log10_p_value / maxP));
@@ -1635,9 +1778,9 @@
         const vx = distNorm * 165;
         const vy = -(65 + pNorm * 95) * (e.nes >= 0 ? 1 : -1) * 0.75;
         const vz = Math.sin(azimuth) * (55 + pNorm * 65);
-        const col = e.is_lead
-          ? (e.nes >= 0 ? PALETTE.emerald : PALETTE.rose)
-          : (Math.abs(e.tss_distance) > 1000 ? PALETTE.amber : PALETTE.indigo);
+        const col = semanticColorForEqtl3D(e);
+        if (!eqtlColorMap[col]) eqtlColorMap[col] = buildColorCache(col);
+        const colCache = eqtlColorMap[col];
 
         const nodeIdx = structuralNodes.length;
         structuralNodes.push({
@@ -1650,6 +1793,8 @@
           z: vz,
           radius: e.is_lead ? 7.2 : 5.0,
           color: col,
+          rgb: colCache.rgb,
+          rgbNorm: colCache.rgbNorm,
           isLead: e.is_lead
         });
 
@@ -1657,6 +1802,8 @@
           a: tssIndex,
           b: nodeIdx,
           color: col,
+          rgb: colCache.rgb,
+          rgbNorm: colCache.rgbNorm,
           width: e.is_lead ? 1.8 : 1.0
         });
       });
@@ -1678,12 +1825,16 @@
           y: oy,
           z: oz,
           radius: 5.5 + (os.median_tpm / maxOrgTpm) * 5.0,
-          color: PALETTE.indigo
+          color: PALETTE.indigo,
+          rgb: indigoColor.rgb,
+          rgbNorm: indigoColor.rgbNorm
         });
         structuralBonds.push({
           a: tssIndex,
           b: nodeIdx,
           color: PALETTE.indigo,
+          rgb: indigoColor.rgb,
+          rgbNorm: indigoColor.rgbNorm,
           width: 0.9
         });
       });
@@ -1691,30 +1842,175 @@
       const summaryEl = document.getElementById("structural-locus-summary");
       if (summaryEl) {
         summaryEl.innerHTML =
-          '<div>Locus: <strong>' + (meta.chromosome || "chr6") + ':' + (meta.start || 0) + '-' + (meta.end || 0) + ' (' + (meta.strand || "+") + ')</strong></div>' +
+          '<div>Locus: <strong>' + escapeHtml(meta.chromosome || "chr6") + ':' + escapeHtml(meta.start || 0) + '-' + escapeHtml(meta.end || 0) + ' (' + escapeHtml(meta.strand || "+") + ')</strong></div>' +
           '<div>3D Nodes: <strong>' + structuralNodes.length + '</strong> (24 Backbone, ' + eqtls.length + ' cis-eQTLs, ' + organs.length + ' Organ Anchors)</div>' +
           '<div>Structural Bonds: <strong>' + structuralBonds.length + '</strong></div>';
       }
     }
 
-    function detectWebGLSupport() {
-      try {
-        const probe = document.createElement("canvas");
-        const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
-        return Boolean(gl);
-      } catch (e) {
-        return false;
+    let structuralGlCanvas = null;
+    let structuralGlState = null;
+
+    function ensureStructuralWebGL(w, h) {
+      if (structuralGlState && structuralGlCanvas) {
+        if (structuralGlCanvas.width !== w || structuralGlCanvas.height !== h) {
+          structuralGlCanvas.width = w;
+          structuralGlCanvas.height = h;
+        }
+        return structuralGlState;
       }
+      try {
+        const glCanvas = document.createElement("canvas");
+        glCanvas.width = w;
+        glCanvas.height = h;
+        const gl = glCanvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true }) ||
+                   glCanvas.getContext("experimental-webgl", { antialias: true, preserveDrawingBuffer: true });
+        if (!gl) return null;
+
+        const vsSrc =
+          "attribute vec3 aPos; attribute vec3 aColor; attribute float aSize; varying vec3 vColor;" +
+          "void main() { gl_Position = vec4(aPos, 1.0); gl_PointSize = aSize; vColor = aColor; }";
+        const fsSrc =
+          "precision mediump float; uniform float uPointMode; uniform float uAlpha; varying vec3 vColor;" +
+          "void main() { if (uPointMode > 0.5) { vec2 d = gl_PointCoord - vec2(0.5, 0.5); if (dot(d, d) > 0.25) discard; } gl_FragColor = vec4(vColor, uAlpha); }";
+
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+          return sh;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+
+        structuralGlCanvas = glCanvas;
+        structuralGlState = {
+          gl: gl,
+          prog: prog,
+          buf: gl.createBuffer(),
+          aPos: gl.getAttribLocation(prog, "aPos"),
+          aColor: gl.getAttribLocation(prog, "aColor"),
+          aSize: gl.getAttribLocation(prog, "aSize"),
+          uPointMode: gl.getUniformLocation(prog, "uPointMode"),
+          uAlpha: gl.getUniformLocation(prog, "uAlpha"),
+          lineBuf: null,
+          pointBuf: null
+        };
+        return structuralGlState;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function renderStructuralWebGL(w, h, tokens) {
+      const st = ensureStructuralWebGL(w, h);
+      if (!st) return false;
+      const gl = st.gl;
+      const bg = hexToRgb(tokens.bgCard);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(bg.r / 255, bg.g / 255, bg.b / 255, 1.0);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      gl.useProgram(st.prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, st.buf);
+
+      const stride = 7 * 4;
+      const toNdcX = (sx) => (sx / w) * 2.0 - 1.0;
+      const toNdcY = (sy) => 1.0 - (sy / h) * 2.0;
+      const toNdcZ = (z) => Math.max(-0.99, Math.min(0.99, z / 600.0));
+
+      const bindAttribs = () => {
+        gl.enableVertexAttribArray(st.aPos);
+        gl.vertexAttribPointer(st.aPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(st.aColor);
+        gl.vertexAttribPointer(st.aColor, 3, gl.FLOAT, false, stride, 3 * 4);
+        gl.enableVertexAttribArray(st.aSize);
+        gl.vertexAttribPointer(st.aSize, 1, gl.FLOAT, false, stride, 6 * 4);
+      };
+
+      // Draw structural bonds as WebGL LINES
+      const maxLineFloats = structuralBonds.length * 14;
+      if (maxLineFloats > 0) {
+        if (!st.lineBuf || st.lineBuf.length < maxLineFloats) {
+          st.lineBuf = new Float32Array(maxLineFloats);
+        }
+        let offset = 0;
+        for (let i = 0; i < structuralBonds.length; i++) {
+          const b = structuralBonds[i];
+          const pa = structuralProjectedPoints[b.a];
+          const pb = structuralProjectedPoints[b.b];
+          if (!pa || !pb) continue;
+          const rgbNorm = b.rgbNorm;
+          st.lineBuf[offset++] = toNdcX(pa.sx);
+          st.lineBuf[offset++] = toNdcY(pa.sy);
+          st.lineBuf[offset++] = toNdcZ(pa.z);
+          st.lineBuf[offset++] = rgbNorm[0];
+          st.lineBuf[offset++] = rgbNorm[1];
+          st.lineBuf[offset++] = rgbNorm[2];
+          st.lineBuf[offset++] = 1.0;
+          st.lineBuf[offset++] = toNdcX(pb.sx);
+          st.lineBuf[offset++] = toNdcY(pb.sy);
+          st.lineBuf[offset++] = toNdcZ(pb.z);
+          st.lineBuf[offset++] = rgbNorm[0];
+          st.lineBuf[offset++] = rgbNorm[1];
+          st.lineBuf[offset++] = rgbNorm[2];
+          st.lineBuf[offset++] = 1.0;
+        }
+        if (offset > 0) {
+          gl.bufferData(gl.ARRAY_BUFFER, st.lineBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
+          bindAttribs();
+          gl.uniform1f(st.uPointMode, 0.0);
+          gl.uniform1f(st.uAlpha, isDarkMode ? 0.45 : 0.52);
+          gl.drawArrays(gl.LINES, 0, offset / 7);
+        }
+      }
+
+      // Draw nodes as WebGL circular POINTS
+      const pointFloats = structuralProjectedPoints.length * 7;
+      if (pointFloats > 0) {
+        if (!st.pointBuf || st.pointBuf.length < pointFloats) {
+          st.pointBuf = new Float32Array(pointFloats);
+        }
+        let offset = 0;
+        for (let i = 0; i < structuralProjectedPoints.length; i++) {
+          const item = structuralProjectedPoints[i];
+          const rgbNorm = item.node.rgbNorm;
+          st.pointBuf[offset++] = toNdcX(item.sx);
+          st.pointBuf[offset++] = toNdcY(item.sy);
+          st.pointBuf[offset++] = toNdcZ(item.z);
+          st.pointBuf[offset++] = rgbNorm[0];
+          st.pointBuf[offset++] = rgbNorm[1];
+          st.pointBuf[offset++] = rgbNorm[2];
+          st.pointBuf[offset++] = Math.max(5.0, item.r * 2.0);
+        }
+        gl.bufferData(gl.ARRAY_BUFFER, st.pointBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
+        bindAttribs();
+        gl.uniform1f(st.uPointMode, 1.0);
+        gl.uniform1f(st.uAlpha, 1.0);
+        gl.drawArrays(gl.POINTS, 0, offset / 7);
+      }
+      return true;
     }
 
     function initStructural3D() {
       const canvas = document.getElementById("structural-3d-canvas");
       if (!canvas) return;
 
-      buildStructuralGeometry();
-
       if (!structuralInitialized) {
-        structuralWebGLAvailable = detectWebGLSupport();
+        buildStructuralGeometry();
+        structuralWebGLAvailable = Boolean(ensureStructuralWebGL(canvas.width, canvas.height));
         structuralUseWebGL = structuralWebGLAvailable;
         updateStructuralRendererBadge();
 
@@ -1771,7 +2067,7 @@
     }
 
     function toggleStructuralProjectionMode() {
-      structuralUseWebGL = !structuralUseWebGL;
+      structuralUseWebGL = structuralWebGLAvailable ? !structuralUseWebGL : false;
       updateStructuralRendererBadge();
       drawStructural3D();
     }
@@ -1797,16 +2093,14 @@
       structuralRotX = 0.32;
       structuralRotY = -0.55;
       structuralZoom = 1.0;
-      structuralPanX = 0.0;
-      structuralPanY = 0.0;
       drawStructural3D();
     }
 
-    function project3DPoint(pt, w, h) {
-      const cosY = Math.cos(structuralRotY);
-      const sinY = Math.sin(structuralRotY);
-      const cosX = Math.cos(structuralRotX);
-      const sinX = Math.sin(structuralRotX);
+    function project3DPoint(pt, w, h, trig) {
+      const cosY = trig ? trig.cosY : Math.cos(structuralRotY);
+      const sinY = trig ? trig.sinY : Math.sin(structuralRotY);
+      const cosX = trig ? trig.cosX : Math.cos(structuralRotX);
+      const sinX = trig ? trig.sinX : Math.sin(structuralRotX);
 
       const x1 = pt.x * cosY - pt.z * sinY;
       const z1 = pt.x * sinY + pt.z * cosY;
@@ -1819,28 +2113,33 @@
       const scale = (fov / depth) * structuralZoom;
 
       return {
-        sx: w / 2 + x1 * scale + structuralPanX,
-        sy: h / 2 + y2 * scale + structuralPanY,
+        sx: w / 2 + x1 * scale,
+        sy: h / 2 + y2 * scale,
         z: z2,
         scale: scale
       };
     }
 
-    function drawStructural3D() {
-      const canvas = document.getElementById("structural-3d-canvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const tokens = activeThemeTokens();
-      const w = canvas.width;
-      const h = canvas.height;
-
-      // Clear with solid surface token (uncluttered viewport per DESIGN.md)
+    function drawStructural2DFallback(ctx, w, h, tokens) {
       ctx.fillStyle = tokens.bgCard;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle coordinate reference axes
+      const bondAlpha = isDarkMode ? 0.42 : 0.48;
+      structuralBonds.forEach(b => {
+        const pa = structuralProjectedPoints[b.a];
+        const pb = structuralProjectedPoints[b.b];
+        if (!pa || !pb) return;
+        const rgb = b.rgb || hexToRgb(b.color);
+        ctx.strokeStyle = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + bondAlpha + ")";
+        ctx.lineWidth = b.width;
+        ctx.beginPath();
+        ctx.moveTo(pa.sx, pa.sy);
+        ctx.lineTo(pb.sx, pb.sy);
+        ctx.stroke();
+      });
+    }
+
+    function drawStructuralHud(ctx, h, tokens, renderedWithWebGL) {
       ctx.strokeStyle = tokens.gridLine;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -1852,10 +2151,56 @@
 
       ctx.fillStyle = tokens.textSecondary;
       ctx.font = "10px 'IBM Plex Mono', monospace";
-      ctx.fillText("3D LOCUS CONFORMATION | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
+      const modeTag = renderedWithWebGL ? "WEBGL" : "SOFTWARE_3D";
+      ctx.fillText("3D LOCUS CONFORMATION | " + modeTag + " | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
+    }
+
+    function drawStructuralLabels(ctx, items, tokens, drawCircles) {
+      const placedLabels = [];
+      items.forEach(item => {
+        const n = item.node;
+        if (drawCircles) {
+          ctx.beginPath();
+          ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
+          ctx.fillStyle = n.color;
+          ctx.fill();
+          ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
+          ctx.strokeStyle = tokens.textPrimary;
+          ctx.stroke();
+        }
+
+        if (n.kind !== "tss" && !n.isLead && n.kind !== "organ") return;
+        const lx = item.sx + item.r + 5;
+        const ly = item.sy + 3;
+        const overlaps = placedLabels.some(pl => Math.abs(pl.x - lx) < 78 && Math.abs(pl.y - ly) < 13);
+        if (overlaps) return;
+
+        placedLabels.push({ x: lx, y: ly });
+        ctx.fillStyle = tokens.textPrimary;
+        ctx.font = "10px 'IBM Plex Mono', monospace";
+        const shortLbl = n.label.length > 22 ? n.label.substring(0, 20) + ".." : n.label;
+        ctx.fillText(shortLbl, lx, ly);
+      });
+    }
+
+    function drawStructural3D() {
+      const canvas = document.getElementById("structural-3d-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const tokens = activeThemeTokens();
+      const w = canvas.width;
+      const h = canvas.height;
+      const trig = {
+        cosY: Math.cos(structuralRotY),
+        sinY: Math.sin(structuralRotY),
+        cosX: Math.cos(structuralRotX),
+        sinX: Math.sin(structuralRotX)
+      };
 
       structuralProjectedPoints = structuralNodes.map((n, idx) => {
-        const proj = project3DPoint(n, w, h);
+        const proj = project3DPoint(n, w, h, trig);
         return {
           idx: idx,
           node: n,
@@ -1866,57 +2211,44 @@
         };
       });
 
-      // Draw structural bonds
-      structuralBonds.forEach(b => {
-        const pa = structuralProjectedPoints[b.a];
-        const pb = structuralProjectedPoints[b.b];
-        if (!pa || !pb) return;
-        const rgb = hexToRgb(b.color);
-        ctx.strokeStyle = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + (isDarkMode ? 0.42 : 0.48) + ")";
-        ctx.lineWidth = b.width;
-        ctx.beginPath();
-        ctx.moveTo(pa.sx, pa.sy);
-        ctx.lineTo(pb.sx, pb.sy);
-        ctx.stroke();
-      });
-
-      // Depth-sort nodes back-to-front with screen-space label collision culling
-      const sorted = [...structuralProjectedPoints].sort((a, b) => b.z - a.z);
-      const placedLabels = [];
-      sorted.forEach(item => {
-        const n = item.node;
-        ctx.beginPath();
-        ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
-        ctx.fillStyle = n.color;
-        ctx.fill();
-        ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
-        ctx.strokeStyle = tokens.textPrimary;
-        ctx.stroke();
-
-        if (n.kind === "tss" || n.isLead || n.kind === "organ") {
-          const lx = item.sx + item.r + 5;
-          const ly = item.sy + 3;
-          const overlaps = placedLabels.some(pl => Math.abs(pl.x - lx) < 78 && Math.abs(pl.y - ly) < 13);
-          if (!overlaps) {
-            placedLabels.push({ x: lx, y: ly });
-            ctx.fillStyle = tokens.textPrimary;
-            ctx.font = "10px 'IBM Plex Mono', monospace";
-            const shortLbl = n.label.length > 22 ? n.label.substring(0, 20) + ".." : n.label;
-            ctx.fillText(shortLbl, lx, ly);
-          }
+      let renderedWithWebGL = false;
+      if (structuralUseWebGL && structuralWebGLAvailable) {
+        renderedWithWebGL = renderStructuralWebGL(w, h, tokens);
+        if (renderedWithWebGL && structuralGlCanvas && typeof ctx.drawImage === "function") {
+          ctx.drawImage(structuralGlCanvas, 0, 0, w, h);
+        } else {
+          renderedWithWebGL = false;
         }
-      });
+      }
+
+      if (!renderedWithWebGL) {
+        drawStructural2DFallback(ctx, w, h, tokens);
+      }
+
+      drawStructuralHud(ctx, h, tokens, renderedWithWebGL);
+
+      // Depth-sort back-to-front; in WebGL mode only label-eligible nodes need sorting
+      const toSort = renderedWithWebGL
+        ? structuralProjectedPoints.filter(p => p.node.kind === "tss" || p.node.isLead || p.node.kind === "organ")
+        : [...structuralProjectedPoints];
+      toSort.sort((a, b) => b.z - a.z);
+      drawStructuralLabels(ctx, toSort, tokens, !renderedWithWebGL);
     }
 
     function handleStructuralHover(evt) {
       const canvas = document.getElementById("structural-3d-canvas");
+      if (!canvas) return;
       const tooltip = document.getElementById("structural-3d-tooltip");
       const readout = document.getElementById("structural-selected-Readout");
-      if (!canvas) return;
 
       const rect = canvas.getBoundingClientRect();
       const mx = (evt.clientX - rect.left) * (canvas.width / (rect.width || canvas.width));
       const my = (evt.clientY - rect.top) * (canvas.height / (rect.height || canvas.height));
+      if (mx < 0 || mx > canvas.width || my < 0 || my > canvas.height) {
+        if (tooltip && lastHoveredStructuralNode) tooltip.classList.add("hidden");
+        lastHoveredStructuralNode = null;
+        return;
+      }
 
       let hit = null;
       for (let i = 0; i < structuralProjectedPoints.length; i++) {
@@ -1929,22 +2261,30 @@
         }
       }
 
-      if (hit) {
-        if (tooltip) {
-          tooltip.classList.remove("hidden");
-          tooltip.style.left = Math.min(rect.width - 220, Math.max(10, evt.clientX - rect.left + 14)) + "px";
-          tooltip.style.top = Math.max(10, evt.clientY - rect.top - 10) + "px";
-          tooltip.innerHTML =
-            '<div style="font-weight: 600; color: ' + hit.node.color + ';">' + hit.node.label + '</div>' +
-            '<div class="font-mono">' + hit.node.detail + '</div>';
-        }
-        if (readout) {
-          readout.innerHTML =
-            '<strong style="color: ' + hit.node.color + ';">' + hit.node.label + '</strong><br>' +
-            hit.node.detail;
-        }
-      } else if (tooltip) {
-        tooltip.classList.add("hidden");
+      if (!hit) {
+        if (tooltip) tooltip.classList.add("hidden");
+        lastHoveredStructuralNode = null;
+        return;
+      }
+
+      if (tooltip) {
+        tooltip.classList.remove("hidden");
+        tooltip.style.left = Math.min(rect.width - 220, Math.max(10, evt.clientX - rect.left + 14)) + "px";
+        tooltip.style.top = Math.max(10, evt.clientY - rect.top - 10) + "px";
+      }
+
+      if (hit.node === lastHoveredStructuralNode) return;
+      lastHoveredStructuralNode = hit.node;
+
+      if (tooltip) {
+        tooltip.innerHTML =
+          '<div style="font-weight: 600; color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</div>' +
+          '<div class="font-mono">' + escapeHtml(hit.node.detail) + '</div>';
+      }
+      if (readout) {
+        readout.innerHTML =
+          '<strong style="color: ' + escapeHtml(hit.node.color) + ';">' + escapeHtml(hit.node.label) + '</strong><br>' +
+          escapeHtml(hit.node.detail);
       }
     }
 
@@ -1963,78 +2303,84 @@
     // -------------------------------------------------------------
     // 7. ORGAN SYSTEM CONCENTRATION MATRIX & BREAKDOWN (Section 5)
     // -------------------------------------------------------------
+    function renderOrganHeatmap(heatmapWrap, systems, maxMed, tokens) {
+      if (systems.length === 0) {
+        heatmapWrap.innerHTML = '<div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">No organ system expression breakdown available for this query.</div>';
+        return;
+      }
+
+      const maxPeak = Math.max(...systems.map(s => s.max_tpm || s.median_tpm), 1.0);
+      const cellW = 210;
+      const rowH = 26;
+      const leftW = 240;
+      const svgW = leftW + cellW * 3 + 30;
+      const svgH = 36 + systems.length * (rowH + 4);
+
+      const parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width: 100%; height: auto; display: block; background: transparent;">'
+      ];
+      const cols = ["System Median TPM", "Peak Tissue TPM", "Tissue Coverage"];
+      cols.forEach((cName, ci) => {
+        parts.push('<text x="' + (leftW + ci * cellW + (cellW - 8) / 2) + '" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">' + cName + '</text>');
+      });
+
+      systems.forEach((s, ri) => {
+        const y = 30 + ri * (rowH + 4);
+        const nMed = s.median_tpm / maxMed;
+        const nPeak = (s.max_tpm || s.median_tpm) / maxPeak;
+        const nCount = Math.min(1, s.tissue_count / 13);
+
+        parts.push('<text x="' + (leftW - 14) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" font-family="var(--font-sans)" font-size="11" font-weight="500" fill="' + tokens.textPrimary + '">' + escapeHtml(s.name) + '</text>');
+
+        const vals = [
+          { bg: heatmapGradientColor(nMed), norm: nMed, txt: s.median_tpm.toFixed(2) + " TPM" },
+          { bg: heatmapGradientColor(nPeak), norm: nPeak, txt: (s.max_tpm || s.median_tpm).toFixed(2) + " TPM" },
+          { bg: heatmapGradientColor(nCount), norm: nCount, txt: s.tissue_count + " sites" }
+        ];
+        vals.forEach((cell, ci) => {
+          const cx = leftW + ci * cellW;
+          const txtColor = (!isDarkMode && cell.norm >= 0.28) ? "#FFFFFF" : tokens.textPrimary;
+          parts.push(
+            '<rect x="' + cx + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + rowH + '" rx="4" fill="' + cell.bg + '" stroke="' + tokens.border + '" stroke-width="1" />',
+            '<text x="' + (cx + (cellW - 8) / 2) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + txtColor + '">' + escapeHtml(cell.txt) + '</text>'
+          );
+        });
+      });
+
+      parts.push('</svg>');
+      heatmapWrap.innerHTML = parts.join("");
+    }
+
+    function renderOrganCards(grid, systems, maxMed) {
+      grid.innerHTML = "";
+      systems.forEach(s => {
+        const accent = semanticColorForOrganRatio(s.median_tpm / maxMed);
+        const card = document.createElement("div");
+        card.className = "bento-cell";
+        const tissueTags = (s.tissues || []).map(t => '<span class="organ-tissue-tag">' + escapeHtml(t) + '</span>').join("");
+        card.innerHTML =
+          '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">' +
+            '<h3 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: ' + accent + ';">' + escapeHtml(s.name) + '</h3>' +
+            '<span class="status-badge status-nominal">' + escapeHtml(s.tissue_count) + ' tissues</span>' +
+          '</div>' +
+          '<div style="display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem;">' +
+            '<span class="font-mono" style="font-size: 1.5rem; font-weight: 700;">' + escapeHtml(s.median_tpm) + '</span>' +
+            '<span class="font-mono text-muted" style="font-size: 0.75rem;">System Median TPM (Peak: ' + escapeHtml(s.max_tpm !== undefined ? s.max_tpm : s.median_tpm) + ')</span>' +
+          '</div>' +
+          '<div class="organ-tag-list">' + tissueTags + '</div>';
+        grid.appendChild(card);
+      });
+    }
+
     function renderOrganSystems() {
       const grid = document.getElementById("organ-systems-grid");
       const heatmapWrap = document.getElementById("organ-heatmap-container");
       const systems = gtexData.organ_systems || [];
       const tokens = activeThemeTokens();
+      const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
 
-      if (heatmapWrap) {
-        const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
-        const maxPeak = Math.max(...systems.map(s => s.max_tpm || s.median_tpm), 1.0);
-        const cellW = 210;
-        const rowH = 26;
-        const leftW = 240;
-        const svgW = leftW + cellW * 3 + 30;
-        const svgH = 36 + systems.length * (rowH + 4);
-
-        let hSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width: 100%; height: auto; display: block; background: transparent;">';
-        const cols = ["System Median TPM", "Peak Tissue TPM", "Tissue Coverage"];
-        cols.forEach((cName, ci) => {
-          hSvg += '<text x="' + (leftW + ci * cellW + (cellW - 8) / 2) + '" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">' + cName + '</text>';
-        });
-
-        systems.forEach((s, ri) => {
-          const y = 30 + ri * (rowH + 4);
-          const nMed = s.median_tpm / maxMed;
-          const nPeak = (s.max_tpm || s.median_tpm) / maxPeak;
-          const nCount = Math.min(1, s.tissue_count / 13);
-
-          const cMed = heatmapGradientColor(nMed);
-          const cPeak = heatmapGradientColor(nPeak);
-          const cCount = heatmapGradientColor(nCount);
-
-          hSvg += '<text x="' + (leftW - 14) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" font-family="var(--font-sans)" font-size="11" font-weight="500" fill="' + tokens.textPrimary + '">' + s.name + '</text>';
-
-          const vals = [
-            { bg: cMed, norm: nMed, txt: s.median_tpm.toFixed(2) + " TPM" },
-            { bg: cPeak, norm: nPeak, txt: (s.max_tpm || s.median_tpm).toFixed(2) + " TPM" },
-            { bg: cCount, norm: nCount, txt: s.tissue_count + " sites" }
-          ];
-          vals.forEach((cell, ci) => {
-            const cx = leftW + ci * cellW;
-            const txtColor = (!isDarkMode && cell.norm >= 0.28) ? "#FFFFFF" : tokens.textPrimary;
-            hSvg += '<rect x="' + cx + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + rowH + '" rx="4" fill="' + cell.bg + '" stroke="' + tokens.border + '" stroke-width="1" />';
-            hSvg += '<text x="' + (cx + (cellW - 8) / 2) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + txtColor + '">' + cell.txt + '</text>';
-          });
-        });
-
-        hSvg += '</svg>';
-        heatmapWrap.innerHTML = hSvg;
-      }
-
-      if (grid) {
-        grid.innerHTML = "";
-        const maxMed = Math.max(...systems.map(s => s.median_tpm), 1.0);
-        systems.forEach(s => {
-          const ratio = s.median_tpm / maxMed;
-          const accent = ratio >= 0.65 ? PALETTE.rose : (ratio >= 0.25 ? PALETTE.indigo : (ratio >= 0.1 ? PALETTE.amber : PALETTE.teal));
-          const card = document.createElement("div");
-          card.className = "bento-cell";
-          const tissueTags = (s.tissues || []).map(t => '<span class="organ-tissue-tag">' + t + '</span>').join("");
-          card.innerHTML =
-            '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">' +
-              '<h3 style="margin: 0; font-size: 0.95rem; font-weight: 600; color: ' + accent + ';">' + s.name + '</h3>' +
-              '<span class="status-badge status-nominal">' + s.tissue_count + ' tissues</span>' +
-            '</div>' +
-            '<div style="display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem;">' +
-              '<span class="font-mono" style="font-size: 1.5rem; font-weight: 700;">' + s.median_tpm + '</span>' +
-              '<span class="font-mono text-muted" style="font-size: 0.75rem;">System Median TPM (Peak: ' + (s.max_tpm !== undefined ? s.max_tpm : s.median_tpm) + ')</span>' +
-            '</div>' +
-            '<div class="organ-tag-list">' + tissueTags + '</div>';
-          grid.appendChild(card);
-        });
-      }
+      if (heatmapWrap) renderOrganHeatmap(heatmapWrap, systems, maxMed, tokens);
+      if (grid) renderOrganCards(grid, systems, maxMed);
     }
 
     // -------------------------------------------------------------
@@ -2059,40 +2405,57 @@
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
 
-      const maxP = Math.max(...eqtls.map(e => e.neg_log10_p_value), 10.0) * 1.15;
-      const maxNES = Math.max(...eqtls.map(e => Math.abs(e.nes)), 1.0) * 1.2;
+      let rawMaxP = 10.0;
+      let rawMaxNES = 1.0;
+      for (let i = 0; i < eqtls.length; i++) {
+        const eq = eqtls[i];
+        if (eq.neg_log10_p_value > rawMaxP) rawMaxP = eq.neg_log10_p_value;
+        const absNes = Math.abs(eq.nes);
+        if (absNes > rawMaxNES) rawMaxNES = absNes;
+      }
+      const maxP = rawMaxP * 1.15;
+      const maxNES = rawMaxNES * 1.2;
       const threshP = 5.0;
       const threshY = padT + plotH - (threshP / maxP) * plotH;
 
       const scaleX = (nes) => padL + ((nes + maxNES) / (2 * maxNES)) * plotW;
       const scaleY = (lp) => padT + plotH - (lp / maxP) * plotH;
 
-      let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" style="width: 100%; height: auto; display: block; background: transparent;">';
+      const parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" style="width: 100%; height: auto; display: block; background: transparent;">'
+      ];
 
       // Subtle Axis Gridlines (#E7E5E4 in light mode, #292A30 in dark mode)
       for (let i = 0; i <= 4; i++) {
         const gy = padT + (i / 4) * plotH;
         const pValLabel = ((1 - i / 4) * maxP).toFixed(1);
-        svg += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />';
-        svg += '<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + pValLabel + '</text>';
+        parts.push(
+          '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + gy.toFixed(1) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />',
+          '<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + pValLabel + '</text>'
+        );
       }
 
       for (let i = 0; i <= 4; i++) {
         const gx = padL + (i / 4) * plotW;
         const nesLabel = (-maxNES + (i / 4) * (2 * maxNES)).toFixed(2);
-        svg += '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />';
-        svg += '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + nesLabel + '</text>';
+        parts.push(
+          '<line x1="' + gx.toFixed(1) + '" y1="' + padT + '" x2="' + gx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + tokens.gridLine + '" stroke-width="1" />',
+          '<text x="' + gx.toFixed(1) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="' + tokens.textSecondary + '">' + nesLabel + '</text>'
+        );
       }
 
       // Zero NES axis & Deep Rose Significance Threshold (p = 1e-5)
-      svg += '<line x1="' + scaleX(0).toFixed(1) + '" y1="' + padT + '" x2="' + scaleX(0).toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + PALETTE.amber + '" stroke-width="1.2" stroke-dasharray="3,3" />';
-      svg += '<line x1="' + padL + '" y1="' + threshY.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + threshY.toFixed(1) + '" stroke="' + PALETTE.rose + '" stroke-width="1.5" stroke-dasharray="4,4" />';
-      svg += '<text x="' + (padL + plotW - 6) + '" y="' + (threshY - 6).toFixed(1) + '" fill="' + PALETTE.rose + '" font-family="var(--font-mono)" font-size="10" font-weight="600" text-anchor="end">Significance Threshold (p = 1e-5)</text>';
+      parts.push(
+        '<line x1="' + scaleX(0).toFixed(1) + '" y1="' + padT + '" x2="' + scaleX(0).toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="' + PALETTE.amber + '" stroke-width="1.2" stroke-dasharray="3,3" />',
+        '<line x1="' + padL + '" y1="' + threshY.toFixed(1) + '" x2="' + (padL + plotW) + '" y2="' + threshY.toFixed(1) + '" stroke="' + PALETTE.rose + '" stroke-width="1.5" stroke-dasharray="4,4" />',
+        '<text x="' + (padL + plotW - 6) + '" y="' + (threshY - 6).toFixed(1) + '" fill="' + PALETTE.rose + '" font-family="var(--font-mono)" font-size="10" font-weight="600" text-anchor="end">Significance Threshold (p = 1e-5)</text>'
+      );
 
+      const NL = String.fromCharCode(10);
       eqtls.forEach(e => {
         const cx = scaleX(e.nes);
         const cy = scaleY(e.neg_log10_p_value);
-        const fillCol = e.nes >= 0 ? PALETTE.emerald : PALETTE.rose;
+        const fillCol = semanticColorForNes(e.nes);
         const r = e.is_lead ? 6.0 : 4.2;
         const strokeAttr = e.is_lead
           ? ' stroke="' + PALETTE.indigo + '" stroke-width="2"'
@@ -2104,34 +2467,39 @@
           "p-value: " + e.p_value.toExponential(2) + " (-log10: " + e.neg_log10_p_value + ")",
           "TSS Distance: " + e.tss_distance + " bp",
           "Lead: " + e.is_lead
-        ].join(String.fromCharCode(10));
+        ].join(NL);
 
-        svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fillCol + '"' + strokeAttr + ' data-rsid="' + e.rs_id + '">' +
-               '<title>' + tip + '</title>' +
-               '</circle>';
+        parts.push(
+          '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fillCol + '"' + strokeAttr + ' data-rsid="' + escapeHtml(e.rs_id) + '">' +
+          '<title>' + escapeHtml(tip) + '</title>' +
+          '</circle>'
+        );
       });
 
-      svg += '<text x="' + (padL + plotW / 2) + '" y="' + (h - 14) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">Normalized Effect Size (NES Slope)</text>';
-      svg += '<text x="20" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '" transform="rotate(-90 20 ' + (padT + plotH / 2) + ')">-log10(p-value)</text>';
-
-      svg += '</svg>';
-      container.innerHTML = svg;
+      parts.push(
+        '<text x="' + (padL + plotW / 2) + '" y="' + (h - 14) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '">Normalized Effect Size (NES Slope)</text>',
+        '<text x="20" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="' + tokens.textSecondary + '" transform="rotate(-90 20 ' + (padT + plotH / 2) + ')">-log10(p-value)</text>',
+        '</svg>'
+      );
+      container.innerHTML = parts.join("");
     }
 
     // -------------------------------------------------------------
     // 9. TABULAR DATA EXPLORER & CSV EXPORT (Section 4)
     // -------------------------------------------------------------
-    function renderTable() {
-      const searchEl = document.getElementById("table-search");
-      const selectEl = document.getElementById("table-dataset-select");
-      const thead = document.getElementById("table-thead");
-      const tbody = document.getElementById("table-tbody");
-      if (!thead || !tbody) return;
+    let lastRenderedTableDataset = null;
+    let tableSearchTimer = null;
 
-      const q = searchEl ? searchEl.value.toLowerCase().trim() : "";
-      const dataset = selectEl ? selectEl.value : "expression";
+    function debouncedRenderTable() {
+      if (tableSearchTimer) clearTimeout(tableSearchTimer);
+      tableSearchTimer = setTimeout(() => {
+        tableSearchTimer = null;
+        renderTable();
+      }, 120);
+    }
 
-      if (dataset === "expression") {
+    function renderExpressionTable(q, thead, tbody, updateHeader) {
+      if (updateHeader) {
         thead.innerHTML =
           '<tr>' +
             '<th class="num">Rank</th>' +
@@ -2140,20 +2508,24 @@
             '<th class="num text-right">Median TPM</th>' +
             '<th class="num text-right">log2(TPM + 1)</th>' +
           '</tr>';
-        const filtered = (gtexData.expression || []).filter(t =>
-          t.tissue_name.toLowerCase().includes(q) ||
-          t.organ_system.toLowerCase().includes(q)
-        );
-        tbody.innerHTML = filtered.map(t =>
-          '<tr>' +
-            '<td class="num text-muted">' + t.rank + '</td>' +
-            '<td><strong>' + t.tissue_name + '</strong></td>' +
-            '<td><span class="status-badge status-nominal">' + t.organ_system + '</span></td>' +
-            '<td class="num text-right"><strong class="text-teal">' + t.median_tpm.toFixed(2) + '</strong></td>' +
-            '<td class="num text-right text-muted">' + t.log2_tpm.toFixed(2) + '</td>' +
-          '</tr>'
-        ).join("");
-      } else {
+      }
+      const allRows = gtexData.expression || [];
+      const filtered = q
+        ? allRows.filter(t => t.tissue_name.toLowerCase().includes(q) || t.organ_system.toLowerCase().includes(q))
+        : allRows;
+      tbody.innerHTML = filtered.map(t =>
+        '<tr>' +
+          '<td class="num text-muted">' + escapeHtml(t.rank) + '</td>' +
+          '<td><strong>' + escapeHtml(t.tissue_name) + '</strong></td>' +
+          '<td><span class="status-badge status-nominal">' + escapeHtml(t.organ_system) + '</span></td>' +
+          '<td class="num text-right"><strong class="text-teal">' + t.median_tpm.toFixed(2) + '</strong></td>' +
+          '<td class="num text-right text-muted">' + t.log2_tpm.toFixed(2) + '</td>' +
+        '</tr>'
+      ).join("");
+    }
+
+    function renderEqtlTable(q, thead, tbody, updateHeader) {
+      if (updateHeader) {
         thead.innerHTML =
           '<tr>' +
             '<th>Variant (rsID)</th>' +
@@ -2164,42 +2536,72 @@
             '<th class="num text-right">NES Slope</th>' +
             '<th class="text-center">State</th>' +
           '</tr>';
-        const filtered = (gtexData.eqtls || []).filter(e =>
-          e.rs_id.toLowerCase().includes(q) ||
-          e.tissue_name.toLowerCase().includes(q) ||
-          e.variant_id.toLowerCase().includes(q)
-        );
-        tbody.innerHTML = filtered.map(e =>
-          '<tr>' +
-            '<td class="num"><strong>' + e.rs_id + '</strong></td>' +
-            '<td>' + e.tissue_name + '</td>' +
-            '<td class="num text-muted">' + e.chromosome + ':' + e.position + '</td>' +
-            '<td class="num text-right">' + e.p_value.toExponential(2) + '</td>' +
-            '<td class="num text-right"><strong>' + e.neg_log10_p_value.toFixed(2) + '</strong></td>' +
-            '<td class="num text-right"><strong class="' + (e.nes > 0 ? 'text-emerald' : 'text-rose') + '">' + (e.nes > 0 ? '+' : '') + e.nes.toFixed(3) + '</strong></td>' +
-            '<td class="text-center">' + (e.is_lead ? '<span class="status-badge status-indigo">LEAD</span>' : '<span class="font-mono text-muted">NOMINAL</span>') + '</td>' +
-          '</tr>'
-        ).join("");
       }
+      const allRows = gtexData.eqtls || [];
+      const filtered = q
+        ? allRows.filter(e =>
+            e.rs_id.toLowerCase().includes(q) ||
+            e.tissue_name.toLowerCase().includes(q) ||
+            e.variant_id.toLowerCase().includes(q)
+          )
+        : allRows;
+      tbody.innerHTML = filtered.map(e =>
+        '<tr>' +
+          '<td class="num"><strong>' + escapeHtml(e.rs_id) + '</strong></td>' +
+          '<td>' + escapeHtml(e.tissue_name) + '</td>' +
+          '<td class="num text-muted">' + escapeHtml(e.chromosome) + ':' + escapeHtml(e.position) + '</td>' +
+          '<td class="num text-right">' + e.p_value.toExponential(2) + '</td>' +
+          '<td class="num text-right"><strong>' + e.neg_log10_p_value.toFixed(2) + '</strong></td>' +
+          '<td class="num text-right"><strong class="' + nesTextClass(e.nes) + '">' + (e.nes > 0 ? '+' : '') + e.nes.toFixed(3) + '</strong></td>' +
+          '<td class="text-center">' + (e.is_lead ? '<span class="status-badge status-indigo">LEAD</span>' : '<span class="font-mono text-muted">NOMINAL</span>') + '</td>' +
+        '</tr>'
+      ).join("");
+    }
+
+    function renderTable() {
+      const searchEl = document.getElementById("table-search");
+      const selectEl = document.getElementById("table-dataset-select");
+      const thead = document.getElementById("table-thead");
+      const tbody = document.getElementById("table-tbody");
+      if (!thead || !tbody) return;
+
+      const q = searchEl ? searchEl.value.toLowerCase().trim() : "";
+      const dataset = selectEl ? selectEl.value : "expression";
+      const updateHeader = dataset !== lastRenderedTableDataset;
+      lastRenderedTableDataset = dataset;
+
+      if (dataset === "expression") {
+        renderExpressionTable(q, thead, tbody, updateHeader);
+      } else {
+        renderEqtlTable(q, thead, tbody, updateHeader);
+      }
+    }
+
+    function csvCell(v) {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) {
+        s = "'" + s;
+      }
+      return '"' + s.replace(/"/g, '""') + '"';
     }
 
     function exportCSV() {
       const selectEl = document.getElementById("table-dataset-select");
       const dataset = selectEl ? selectEl.value : "expression";
       const NL = String.fromCharCode(10);
-      let csv = "";
+      const rows = [];
       if (dataset === "expression") {
-        csv = "Rank,Tissue_Site,Organ_System,Median_TPM,Log2_TPM" + NL;
+        rows.push("Rank,Tissue_Site,Organ_System,Median_TPM,Log2_TPM");
         (gtexData.expression || []).forEach(t => {
-          csv += '"' + t.rank + '","' + t.tissue_name + '","' + t.organ_system + '","' + t.median_tpm + '","' + t.log2_tpm + '"' + NL;
+          rows.push([t.rank, t.tissue_name, t.organ_system, t.median_tpm, t.log2_tpm].map(csvCell).join(","));
         });
       } else {
-        csv = "Variant_ID,rsID,Tissue,Chromosome,Position,p_value,neg_log10_p_value,NES,Lead_Variant" + NL;
+        rows.push("Variant_ID,rsID,Tissue,Chromosome,Position,p_value,neg_log10_p_value,NES,Lead_Variant");
         (gtexData.eqtls || []).forEach(e => {
-          csv += '"' + e.variant_id + '","' + e.rs_id + '","' + e.tissue_name + '","' + e.chromosome + '","' + e.position + '","' + e.p_value + '","' + e.neg_log10_p_value + '","' + e.nes + '","' + e.is_lead + '"' + NL;
+          rows.push([e.variant_id, e.rs_id, e.tissue_name, e.chromosome, e.position, e.p_value, e.neg_log10_p_value, e.nes, e.is_lead].map(csvCell).join(","));
         });
       }
-      window.__lastExportedCSV = csv;
+      const csv = rows.join(NL) + NL;
       if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
@@ -2209,6 +2611,9 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        if (typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(url);
+        }
       }
       return csv;
     }
@@ -2216,22 +2621,7 @@
     // -------------------------------------------------------------
     // 10. DYNAMIC INCREMENTAL STATE UPDATES & LIVE SSE STREAMING
     // -------------------------------------------------------------
-    function updateDashboardData(newPayload) {
-      if (!newPayload || typeof newPayload !== "object") return;
-
-      // Preserve user viewport state, scroll position, active tab, and camera/pan/zoom
-      const savedScrollX = typeof window !== "undefined" ? window.scrollX : 0;
-      const savedScrollY = typeof window !== "undefined" ? window.scrollY : 0;
-
-      gtexData = Object.assign({}, gtexData, newPayload);
-      const dataScript = document.getElementById("gtex-dashboard-data");
-      if (dataScript) {
-        dataScript.textContent = JSON.stringify(gtexData);
-      }
-
-      const meta = gtexData.metadata || {};
-      const metrics = gtexData.metrics || {};
-
+    function syncDashboardSummaryDom(meta, metrics) {
       const setText = (id, val) => {
         const el = document.getElementById(id);
         if (el && val !== undefined && val !== null) el.textContent = String(val);
@@ -2240,6 +2630,10 @@
       setText("header-gene-symbol", meta.gene_symbol);
       setText("header-gene-type", meta.gene_type);
       setText("header-tau-badge", metrics.specificity_category);
+      const tauBadge = document.getElementById("header-tau-badge");
+      if (tauBadge && metrics.tau_index !== undefined && metrics.tau_index !== null) {
+        tauBadge.className = tauBadgeClassForValue(Number(metrics.tau_index));
+      }
       setText("header-gene-name", meta.gene_name);
       setText("header-gencode-id", meta.gencode_id);
       if (meta.chromosome && meta.start !== undefined && meta.end !== undefined) {
@@ -2250,6 +2644,10 @@
       setText("header-generated-at", meta.generated_at);
 
       setText("kpi-top-tissue", metrics.top_tissue);
+      const topTissueEl = document.getElementById("kpi-top-tissue");
+      if (topTissueEl && metrics.top_tissue !== undefined && metrics.top_tissue !== null) {
+        topTissueEl.setAttribute("title", String(metrics.top_tissue));
+      }
       setText("kpi-top-tissue-sub", "Peak: " + metrics.max_tpm + " TPM");
       setText("kpi-max-tpm", metrics.max_tpm);
       if (metrics.dynamic_ratio !== undefined) {
@@ -2266,25 +2664,55 @@
       setText("footer-gencode-id", meta.gencode_id);
       setText("footer-dataset", meta.dataset);
       setText("footer-gencode-ver", meta.gencode_version);
+    }
 
-      // Update physics node radii/metrics in-place without resetting positions
-      if (physicsInitialized && physicsNodes.length > 0) {
-        const exprById = {};
-        (gtexData.expression || []).forEach(t => { exprById["tissue_" + t.tissue_id] = t; });
-        const maxTpm = Math.max(...(gtexData.expression || []).map(t => t.median_tpm), 1.0);
-        physicsNodes.forEach(n => {
-          if (n.type === "tissue" && exprById[n.id]) {
-            const t = exprById[n.id];
-            n.median_tpm = t.median_tpm;
-            n.log2_tpm = t.log2_tpm;
-            n.rank = t.rank;
-            n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
-            n.color = semanticColorForTissue(t, maxTpm);
-          }
-        });
+    function syncPhysicsNodeMetrics() {
+      if (!physicsInitialized || physicsNodes.length === 0) return;
+      const exprById = {};
+      const expression = gtexData.expression || [];
+      expression.forEach(t => { exprById["tissue_" + t.tissue_id] = t; });
+      const maxTpm = Math.max(...expression.map(t => t.median_tpm), 1.0);
+      physicsNodes.forEach(n => {
+        if (n.type === "tissue" && exprById[n.id]) {
+          const t = exprById[n.id];
+          n.median_tpm = t.median_tpm;
+          n.log2_tpm = t.log2_tpm;
+          n.rank = t.rank;
+          n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
+          n.color = semanticColorForTissue(t, maxTpm);
+        }
+      });
+      physicsEdges.forEach(e => {
+        e.color = e.source.color;
+        e.rgb = hexToRgb(e.color);
+      });
+      wakePhysicsLoop();
+    }
+
+    function updateDashboardData(newPayload) {
+      if (!newPayload || typeof newPayload !== "object") return;
+
+      // Preserve user viewport state, scroll position, active tab, and camera/pan/zoom
+      const savedScrollX = typeof window !== "undefined" ? window.scrollX : 0;
+      const savedScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+
+      gtexData = Object.assign({}, gtexData, newPayload, {
+        metadata: Object.assign({}, gtexData.metadata || {}, newPayload.metadata || {}),
+        metrics: Object.assign({}, gtexData.metrics || {}, newPayload.metrics || {}),
+        validation: Object.assign({}, gtexData.validation || {}, newPayload.validation || {}),
+        citation: Object.assign({}, gtexData.citation || {}, newPayload.citation || {})
+      });
+      const dataScript = document.getElementById("gtex-dashboard-data");
+      if (dataScript) {
+        dataScript.textContent = JSON.stringify(gtexData);
       }
 
-      buildStructuralGeometry();
+      syncDashboardSummaryDom(gtexData.metadata || {}, gtexData.metrics || {});
+      syncPhysicsNodeMetrics();
+      if (structuralInitialized) {
+        buildStructuralGeometry();
+      }
+      markAllTabsDirty();
       rerenderActiveViews();
 
       if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
@@ -2294,34 +2722,33 @@
 
     function initLiveSSE() {
       if (typeof window === "undefined" || typeof EventSource === "undefined") return;
-      if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
-        const sseUrl = document.documentElement.getAttribute("data-sse-url") || "/events";
-        try {
-          const source = new EventSource(sseUrl);
-          source.addEventListener("open", () => {
-            const badge = document.getElementById("header-sse-badge");
-            if (badge) {
-              badge.textContent = "MODE: LIVE_SSE_CONNECTED";
-              badge.className = "status-badge status-validated";
-            }
-          });
-          source.addEventListener("message", (evt) => {
-            try {
-              const incoming = JSON.parse(evt.data);
-              updateDashboardData(incoming);
-            } catch (err) {}
-          });
-          source.addEventListener("error", () => {
-            source.close();
-          });
-        } catch (e) {}
-      }
+      if (!window.location || (window.location.protocol !== "http:" && window.location.protocol !== "https:")) return;
+      const sseUrl = document.documentElement.getAttribute("data-sse-url");
+      if (!sseUrl) return;
+      try {
+        const source = new EventSource(sseUrl);
+        source.addEventListener("open", () => {
+          const badge = document.getElementById("header-sse-badge");
+          if (badge) {
+            badge.textContent = "MODE: LIVE_SSE_CONNECTED";
+            badge.className = "status-badge status-validated";
+          }
+        });
+        source.addEventListener("message", (evt) => {
+          try {
+            updateDashboardData(JSON.parse(evt.data));
+          } catch (err) {}
+        });
+        source.addEventListener("error", () => {
+          source.close();
+        });
+      } catch (e) {}
     }
 
     window.updateDashboardData = updateDashboardData;
     window.setThemeMode = setThemeMode;
 
-    initTheme();
+    initTheme(true);
     switchTab("expression");
     initLiveSSE();
   </script>
