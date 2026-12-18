@@ -149,6 +149,40 @@ class TestVisualizeEQTL(unittest.TestCase):
             out_data = json.loads(out_json.read_text(encoding="utf-8"))
             self.assertEqual(out_data["total_records"], 1)
 
+    def test_negative_maf_bad_tss_padded_tissue_and_empty_output_flags(self):
+        ontology = visualize_eqtl.load_ontology()
+        with self.assertRaises(ValueError):
+            visualize_eqtl.process_eqtl_data(
+                [{"variantId": "chr6_1_C_T_b38", "tissueSiteDetailId": "Whole_Blood", "pValue": 1e-6, "nes": 0.2, "maf": -0.05}],
+                ontology,
+            )
+        for bad_tss in (float("inf"), True, 12.5, "not-an-int"):
+            with self.assertRaises(ValueError):
+                visualize_eqtl.process_eqtl_data(
+                    [{"variantId": "chr6_1_C_T_b38", "tissueSiteDetailId": "Whole_Blood", "pValue": 1e-6, "nes": 0.2, "tssDistance": bad_tss}],
+                    ontology,
+                )
+
+        padded = visualize_eqtl.process_eqtl_data(
+            [{"variantId": "chr6_1_C_T_b38", "tissueSiteDetailId": " Whole_Blood ", "pValue": 1e-6, "nes": 0.2}],
+            ontology,
+        )
+        self.assertEqual(padded["records"][0]["tissue_id"], "Whole_Blood")
+        self.assertEqual(padded["records"][0]["organ_system"], "Hemic / Immune")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_file = pathlib.Path(tmpdir) / "eqtl.json"
+            in_file.write_text(json.dumps({"data": []}), encoding="utf-8")
+            for flag in ("--output_json", "--output_html"):
+                proc = subprocess.run(
+                    [sys.executable, str(_root / "scripts" / "visualize_eqtl.py"), "-i", str(in_file), flag, ""],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    check=False,
+                )
+                self.assertNotEqual(proc.returncode, 0, f"Expected failure for {flag}=''")
+
 
 if __name__ == "__main__":
     unittest.main()

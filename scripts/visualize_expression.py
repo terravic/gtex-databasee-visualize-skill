@@ -148,7 +148,16 @@ def process_expression_data(
 
     # Restrict universe to explicitly requested tissues when filtered; avoid fabricating 0.0 for excluded sites
     if requested_tissues is not None:
-        target_tissues = list(dict.fromkeys((*requested_tissues, *raw_by_tissue)))
+        if not isinstance(requested_tissues, (list, tuple)):
+            raise ValueError(
+                f"requested_tissues must be a list of tissue IDs, got {type(requested_tissues).__name__}"
+            )
+        clean_requested: list[str] = []
+        for item in requested_tissues:
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(f"Invalid tissue ID in requested_tissues: {item!r}")
+            clean_requested.append(item.strip())
+        target_tissues = list(dict.fromkeys((*clean_requested, *raw_by_tissue)))
     else:
         target_tissues = [*ontology, *(tid for tid in raw_by_tissue if tid not in ontology)]
 
@@ -263,9 +272,19 @@ def main():
 
     args = parser.parse_args()
 
-    input_path = pathlib.Path(args.input_json).expanduser()
-
     try:
+        input_path = gtex_cli.validate_path_arg(args.input_json, "--input_json")
+        out_json = (
+            gtex_cli.validate_path_arg(args.output_json, "--output_json")
+            if args.output_json is not None
+            else None
+        )
+        out_html = (
+            gtex_cli.validate_path_arg(args.output_html, "--output_html")
+            if args.output_html is not None
+            else None
+        )
+
         with open(input_path, "r", encoding="utf-8-sig") as f:
             raw_payload = json.load(f)
         if isinstance(raw_payload, dict):
@@ -284,23 +303,19 @@ def main():
             requested_tissues=requested_tissues
         )
 
-        if args.output_json:
-            out_json = pathlib.Path(args.output_json).expanduser()
-            out_json.parent.mkdir(parents=True, exist_ok=True)
-            out_json.write_text(json.dumps(enriched, indent=2, allow_nan=False), encoding="utf-8")
+        if out_json is not None:
+            gtex_cli.write_text_atomic(out_json, json.dumps(enriched, indent=2, allow_nan=False))
             logger.info("Enriched expression metrics saved to %s", out_json)
 
-        if args.output_html:
+        if out_html is not None:
             svg = render_svg_chart(enriched)
-            out_html = pathlib.Path(args.output_html).expanduser()
-            out_html.parent.mkdir(parents=True, exist_ok=True)
             html_snippet = f"""<div class="p-4 border rounded-lg bg-white dark:bg-slate-900">
 {svg}
 </div>"""
-            out_html.write_text(html_snippet, encoding="utf-8")
+            gtex_cli.write_text_atomic(out_html, html_snippet)
             logger.info("Chart fragment saved to %s", out_html)
 
-        if not args.output_json and not args.output_html:
+        if out_json is None and out_html is None:
             print(json.dumps(enriched, indent=2, allow_nan=False))
 
     except Exception as e:

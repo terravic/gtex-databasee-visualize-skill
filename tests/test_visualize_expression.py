@@ -148,6 +148,32 @@ class TestVisualizeExpression(unittest.TestCase):
             out_data = json.loads(out_json.read_text(encoding="utf-8"))
             self.assertEqual(out_data["metrics"]["total_tissues"], 1)
 
+    def test_malformed_requested_tissues_and_empty_output_flags_fail_closed(self):
+        ontology = visualize_expression.load_ontology()
+        for bad_req in ("Whole_Blood", 123, [None], [""], ["   "], [42]):
+            with self.assertRaises(ValueError):
+                visualize_expression.process_expression_data(
+                    [{"tissueSiteDetailId": "Whole_Blood", "median": 10.0}],
+                    ontology,
+                    requested_tissues=bad_req,  # type: ignore[arg-type]
+                )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_file = pathlib.Path(tmpdir) / "expr.json"
+            in_file.write_text(
+                json.dumps({"data": [{"tissueSiteDetailId": "Whole_Blood", "median": 5.0}]}),
+                encoding="utf-8",
+            )
+            for flag in ("--output_json", "--output_html"):
+                proc = subprocess.run(
+                    [sys.executable, str(_root / "scripts" / "visualize_expression.py"), "-i", str(in_file), flag, ""],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    check=False,
+                )
+                self.assertNotEqual(proc.returncode, 0, f"Expected failure for {flag}=''")
+
 
 if __name__ == "__main__":
     unittest.main()

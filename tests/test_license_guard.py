@@ -18,6 +18,7 @@ import contextlib
 import io
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,15 +81,34 @@ class TestLicenseGuard(unittest.TestCase):
             self.assertIn("GTEx Portal terms of use", stderr_buf.getvalue())
 
     def test_cli_stdout_is_valid_json_when_license_missing(self):
-        proc = subprocess.run(
-            [sys.executable, str(_root / "scripts" / "gtex_cli.py"), "resolve-gencode-id", "TNF", "--mock"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        parsed = json.loads(proc.stdout)
-        self.assertEqual(parsed["data"][0]["geneSymbol"], "TNF")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = pathlib.Path(tmpdir)
+            (tmp_root / "scripts").mkdir()
+            (tmp_root / "sample_data").mkdir()
+            (tmp_root / "references").mkdir()
+            shutil.copy2(_root / "scripts" / "gtex_cli.py", tmp_root / "scripts" / "gtex_cli.py")
+            shutil.copy2(_root / "sample_data" / "tnf_gene.json", tmp_root / "sample_data" / "tnf_gene.json")
+            shutil.copy2(
+                _root / "references" / "tissue_ontology_mapping.json",
+                tmp_root / "references" / "tissue_ontology_mapping.json",
+            )
+            (tmp_root / "SKILL_LICENSES.md").write_text("test\n", encoding="utf-8")
+
+            license_file = tmp_root / ".licenses" / "gtex_databasee_visualize_LICENSE.txt"
+            self.assertFalse(license_file.exists())
+
+            proc = subprocess.run(
+                [sys.executable, str(tmp_root / "scripts" / "gtex_cli.py"), "resolve-gencode-id", "TNF", "--mock"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(license_file.exists())
+            self.assertIn("GTEx Portal terms of use", proc.stderr)
+            parsed = json.loads(proc.stdout)
+            self.assertEqual(parsed["data"][0]["geneSymbol"], "TNF")
 
 
 if __name__ == "__main__":

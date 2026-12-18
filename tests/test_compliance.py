@@ -79,19 +79,39 @@ class TestCompliance(unittest.TestCase):
     def test_skill_mirrors_are_synchronized(self):
         root = pathlib.Path(__file__).resolve().parent.parent
         skill_root = root / "skills" / "gtex_databasee_visualize"
-        mirrored_pairs = [
-            (root / "scripts" / name, skill_root / "scripts" / name)
-            for name in [
-                "gtex_cli.py",
-                "run_pipeline.py",
-                "visualize_expression.py",
-                "visualize_eqtl.py",
-                "generate_dashboard.py",
+        mirrored_pairs = (
+            [
+                (root / "scripts" / name, skill_root / "scripts" / name)
+                for name in [
+                    "gtex_cli.py",
+                    "run_pipeline.py",
+                    "visualize_expression.py",
+                    "visualize_eqtl.py",
+                    "generate_dashboard.py",
+                ]
             ]
-        ] + [
-            (root / "SKILL.md", skill_root / "SKILL.md"),
-            (root / "references" / "dashboard_schema.md", skill_root / "references" / "dashboard_schema.md"),
-        ]
+            + [
+                (root / "references" / name, skill_root / "references" / name)
+                for name in [
+                    "citation.bib",
+                    "dashboard_schema.md",
+                    "tissue_ontology_mapping.json",
+                ]
+            ]
+            + [
+                (root / "sample_data" / name, skill_root / "sample_data" / name)
+                for name in [
+                    "chr17_region_eqtls.json",
+                    "tnf_eqtls.json",
+                    "tnf_gene.json",
+                    "tnf_median_expression.json",
+                ]
+            ]
+            + [
+                (root / "SKILL.md", skill_root / "SKILL.md"),
+                (root / "LICENSE", skill_root / "LICENSE"),
+            ]
+        )
         for primary, mirror in mirrored_pairs:
             self.assertEqual(
                 primary.read_bytes(),

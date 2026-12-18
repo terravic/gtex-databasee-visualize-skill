@@ -139,6 +139,40 @@ class TestRunPipeline(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_pipeline.run_pipeline(gene="TNF", top_n=-1, mock=True, output_dir=tmpdir)
 
+    def test_programmatic_parity_mutually_exclusive_targets_empty_ids_and_mirror_root_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Multiple targets fail closed identically to CLI mutual exclusion
+            with self.assertRaises(ValueError):
+                run_pipeline.run_pipeline(
+                    gene="TNF",
+                    region="chr17:7000000-7100000",
+                    mock=True,
+                    output_dir=tmpdir,
+                )
+
+            # Whitespace gencode_id and empty output_dir fail closed
+            with self.assertRaises(ValueError):
+                run_pipeline.run_pipeline(gencode_id="   ", mock=True, output_dir=tmpdir)
+            with self.assertRaises(ValueError):
+                run_pipeline.run_pipeline(gene="TNF", mock=True, output_dir="   ")
+
+            # Resolved gene record missing gencodeId fails closed before querying expression
+            with mock.patch.object(gtex_cli, "resolve_gencode_id", return_value={"data": [{"geneSymbol": "TNF"}]}):
+                with self.assertRaises(ValueError):
+                    run_pipeline.run_pipeline(gene="TNF", mock=True, output_dir=tmpdir)
+
+            # Explicit mirror_root=True fails closed when root write fails
+            orig_write = gtex_cli.write_text_atomic
+
+            def _fail_root_mirror(path, content):
+                if path.name == "dashboard.html" and path.parent == gtex_cli.find_workspace_root().resolve():
+                    raise PermissionError("read-only workspace root")
+                return orig_write(path, content)
+
+            with mock.patch.object(gtex_cli, "write_text_atomic", side_effect=_fail_root_mirror):
+                with self.assertRaises(PermissionError):
+                    run_pipeline.run_pipeline(gene="TNF", mock=True, output_dir=tmpdir, mirror_root=True)
+
 
 if __name__ == "__main__":
     unittest.main()

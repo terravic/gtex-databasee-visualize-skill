@@ -396,6 +396,15 @@
       border-color: var(--palette-teal);
     }
 
+    .theme-icon-btn:focus-visible,
+    .nav-tab-btn:focus-visible,
+    .ctrl-btn:focus-visible,
+    .ctrl-select:focus-visible,
+    .ctrl-input:focus-visible {
+      outline: 2px solid var(--palette-teal);
+      outline-offset: 2px;
+    }
+
     /* Uncluttered Viewport Surfaces */
     #physics-viewport,
     #structural-3d-canvas {
@@ -507,7 +516,7 @@
 
   <!-- EMBEDDED DATA ISLAND -->
   <script id="gtex-dashboard-data" type="application/json">
-{"system_theme": "light", "metadata": {"gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "gene_name": "tumor necrosis factor", "gene_type": "protein_coding", "chromosome": "chr6", "start": 31575565, "end": 31578336, "strand": "+", "dataset": "gtex_v10", "gencode_version": "v39", "generated_at": "2026-12-16T18:28:11Z", "system_theme": "light"}, "metrics": {"tau_index": 0.9094, "specificity_category": "Highly Tissue-Specific", "dynamic_ratio": 17.02, "max_tpm": 48.5, "top_tissue": "Whole Blood", "active_tissue_count": 54, "total_tissues": 54, "total_eqtls": 18, "lead_eqtl_count": 10, "top_lead_variant": "rs1800629"}, "validation": {"license_guard": "VERIFIED", "schema_version": "gtex_v10_v39", "rate_limit_qps": 1.0, "tau_status": "CRITICAL_SPECIFIC", "eqtl_threshold_p": 1e-05, "eqtl_status": "SIGNIFICANT_LOCI"}, "expression": [{"tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "organ_system": "Hemic / Immune", "color": "#E11D48", "uberon_id": "UBERON:0000178", "median_tpm": 48.5, "log2_tpm": 5.6294, "rank": 1, "ontology_color": "#C2185B", "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Spleen", "tissue_name": "Spleen", "organ_system": "Hemic / Immune", "color": "#E11D48", "uberon_id": "UBERON:0002106", "median_tpm": 42.1, "log2_tpm": 5.4296, "rank": 2, "ontology_color": "#778855", "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Lung", "tissue_name": "Lung", "organ_system": "Respiratory", "color": "#0D9488", "uberon_id": "UBERON:0002048", "median_tpm": 18.4, "log2_tpm": 4.278, "rank": 3, "ontology_color": "#00CCBB", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Cells_EBV-transformed_lymphocytes", "tissue_name": "Cells - EBV-transformed lymphocytes", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "EFO:0005292", "median_tpm": 14.5, "log2_tpm": 3.9542, "rank": 4, "ontology_color": "#99CC66", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Small_Intestine_Terminal_Ileum", "tissue_name": "Small Intestine - Terminal Ileum", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002116", "median_tpm": 12.3, "log2_tpm": 3.7334, "rank": 5, "ontology_color": "#555522", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001157", "median_tpm": 10.8, "log2_tpm": 3.5607, "rank": 6, "ontology_color": "#CC9955", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Colon_Sigmoid", "tissue_name": "Colon - Sigmoid", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001159", "median_tpm": 9.7, "log2_tpm": 3.4195, "rank": 7, "ontology_color": "#EEBB77", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Stomach", "tissue_name": "Stomach", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0000945", "median_tpm": 8.2, "log2_tpm": 3.2016, "rank": 8, "ontology_color": "#FFDD99", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002469", "median_tpm": 7.4, "log2_tpm": 3.0704, "rank": 9, "ontology_color": "#552200", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0004264", "median_tpm": 6.8, "log2_tpm": 2.9635, "rank": 10, "ontology_color": "#7777FF", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Gastroesophageal_Junction", "tissue_name": "Esophagus - Gastroesophageal Junction", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0007650", "median_tpm": 6.1, "log2_tpm": 2.8278, "rank": 11, "ontology_color": "#8B5A2B", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Not_Sun_Exposed_Suprapubic", "tissue_name": "Skin - Not Sun Exposed (Suprapubic)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0004264", "median_tpm": 5.9, "log2_tpm": 2.7866, "rank": 12, "ontology_color": "#0000FF", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Visceral_Omentum", "tissue_name": "Adipose - Visceral (Omentum)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0003688", "median_tpm": 5.3, "log2_tpm": 2.6554, "rank": 13, "ontology_color": "#FFA500", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Muscularis", "tissue_name": "Esophagus - Muscularis", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0004648", "median_tpm": 5.2, "log2_tpm": 2.6323, "rank": 14, "ontology_color": "#BB7744", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Minor_Salivary_Gland", "tissue_name": "Minor Salivary Gland", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001832", "median_tpm": 5.1, "log2_tpm": 2.6088, "rank": 15, "ontology_color": "#99BB88", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0002190", "median_tpm": 4.6, "log2_tpm": 2.4854, "rank": 16, "ontology_color": "#FF8C00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Liver", "tissue_name": "Liver", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002107", "median_tpm": 4.1, "log2_tpm": 2.3505, "rank": 17, "ontology_color": "#AABB66", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cells_Cultured_fibroblasts", "tissue_name": "Cells - Cultured fibroblasts", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "EFO:0002009", "median_tpm": 3.9, "log2_tpm": 2.2928, "rank": 18, "ontology_color": "#AAEE77", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Thyroid", "tissue_name": "Thyroid", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0002046", "median_tpm": 3.8, "log2_tpm": 2.263, "rank": 19, "ontology_color": "#006600", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Cortex", "tissue_name": "Kidney - Cortex", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001225", "median_tpm": 3.7, "log2_tpm": 2.2327, "rank": 20, "ontology_color": "#226666", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Ectocervix", "tissue_name": "Cervix - Ectocervix", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0012249", "median_tpm": 3.5, "log2_tpm": 2.1699, "rank": 21, "ontology_color": "#00AAAA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Breast_Mammary_Tissue", "tissue_name": "Breast - Mammary Tissue", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000310", "median_tpm": 3.4, "log2_tpm": 2.1375, "rank": 22, "ontology_color": "#33CCCC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Endocervix", "tissue_name": "Cervix - Endocervix", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000002", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 23, "ontology_color": "#008888", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Medulla", "tissue_name": "Kidney - Medulla", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0000362", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 24, "ontology_color": "#114444", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Vagina", "tissue_name": "Vagina", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000996", "median_tpm": 3.1, "log2_tpm": 2.0356, "rank": 25, "ontology_color": "#FF55AA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Adrenal_Gland", "tissue_name": "Adrenal Gland", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0002369", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 26, "ontology_color": "#33AA00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Bladder", "tissue_name": "Bladder", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001255", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 27, "ontology_color": "#AA8800", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Ovary", "tissue_name": "Ovary", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000992", "median_tpm": 2.8, "log2_tpm": 1.926, "rank": 28, "ontology_color": "#FFAACC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Uterus", "tissue_name": "Uterus", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000995", "median_tpm": 2.7, "log2_tpm": 1.8875, "rank": 29, "ontology_color": "#FF66FF", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Fallopian_Tube", "tissue_name": "Fallopian Tube", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0001303", "median_tpm": 2.6, "log2_tpm": 1.848, "rank": 30, "ontology_color": "#00CCCC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0000947", "median_tpm": 2.5, "log2_tpm": 1.8074, "rank": 31, "ontology_color": "#FF5555", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Prostate", "tissue_name": "Prostate", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0002367", "median_tpm": 2.4, "log2_tpm": 1.7655, "rank": 32, "ontology_color": "#DDDDDD", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Coronary", "tissue_name": "Artery - Coronary", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0001621", "median_tpm": 2.3, "log2_tpm": 1.7225, "rank": 33, "ontology_color": "#EE4444", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Tibial", "tissue_name": "Artery - Tibial", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0007610", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 34, "ontology_color": "#DD2222", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pituitary", "tissue_name": "Pituitary", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0000007", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 35, "ontology_color": "#AAFF99", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Atrial_Appendage", "tissue_name": "Heart - Atrial Appendage", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0006618", "median_tpm": 1.9, "log2_tpm": 1.5361, "rank": 36, "ontology_color": "#990000", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Left_Ventricle", "tissue_name": "Heart - Left Ventricle", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0002084", "median_tpm": 1.8, "log2_tpm": 1.4854, "rank": 37, "ontology_color": "#D32F2F", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Nerve_Tibial", "tissue_name": "Nerve - Tibial", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001323", "median_tpm": 1.7, "log2_tpm": 1.433, "rank": 38, "ontology_color": "#FFDD33", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Testis", "tissue_name": "Testis", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000473", "median_tpm": 1.5, "log2_tpm": 1.3219, "rank": 39, "ontology_color": "#AAAAAA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pancreas", "tissue_name": "Pancreas", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001264", "median_tpm": 1.2, "log2_tpm": 1.1375, "rank": 40, "ontology_color": "#995522", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Muscle_Skeletal", "tissue_name": "Muscle - Skeletal", "organ_system": "Musculoskeletal", "color": "#D97706", "uberon_id": "UBERON:0001134", "median_tpm": 0.8, "log2_tpm": 0.848, "rank": 41, "ontology_color": "#AAEEFF", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Spinal_cord_cervical_c-1", "tissue_name": "Brain - Spinal cord (cervical c-1)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002726", "median_tpm": 0.48, "log2_tpm": 0.5656, "rank": 42, "ontology_color": "#D1C4E9", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cortex", "tissue_name": "Brain - Cortex", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001851", "median_tpm": 0.45, "log2_tpm": 0.5361, "rank": 43, "ontology_color": "#7B1FA2", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Frontal_Cortex_BA9", "tissue_name": "Brain - Frontal Cortex (BA9)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0009834", "median_tpm": 0.42, "log2_tpm": 0.5059, "rank": 44, "ontology_color": "#9C27B0", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hypothalamus", "tissue_name": "Brain - Hypothalamus", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001898", "median_tpm": 0.41, "log2_tpm": 0.4957, "rank": 45, "ontology_color": "#BA68C8", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Anterior_cingulate_cortex_BA24", "tissue_name": "Brain - Anterior cingulate cortex (BA24)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0009835", "median_tpm": 0.38, "log2_tpm": 0.4647, "rank": 46, "ontology_color": "#EEEE22", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hippocampus", "tissue_name": "Brain - Hippocampus", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002310", "median_tpm": 0.35, "log2_tpm": 0.433, "rank": 47, "ontology_color": "#AB47BC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Amygdala", "tissue_name": "Brain - Amygdala", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001876", "median_tpm": 0.33, "log2_tpm": 0.4114, "rank": 48, "ontology_color": "#EEEE00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Substantia_nigra", "tissue_name": "Brain - Substantia nigra", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002038", "median_tpm": 0.32, "log2_tpm": 0.4005, "rank": 49, "ontology_color": "#B39DDB", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Nucleus_accumbens_basal_ganglia", "tissue_name": "Brain - Nucleus accumbens (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001882", "median_tpm": 0.31, "log2_tpm": 0.3896, "rank": 50, "ontology_color": "#CE93D8", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Caudate_basal_ganglia", "tissue_name": "Brain - Caudate (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002420", "median_tpm": 0.29, "log2_tpm": 0.3674, "rank": 51, "ontology_color": "#EEEE55", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Putamen_basal_ganglia", "tissue_name": "Brain - Putamen (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001874", "median_tpm": 0.28, "log2_tpm": 0.3561, "rank": 52, "ontology_color": "#E1BEE7", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellar_Hemisphere", "tissue_name": "Brain - Cerebellar Hemisphere", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002245", "median_tpm": 0.24, "log2_tpm": 0.3103, "rank": 53, "ontology_color": "#EEDD00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellum", "tissue_name": "Brain - Cerebellum", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002037", "median_tpm": 0.22, "log2_tpm": 0.2869, "rank": 54, "ontology_color": "#EECC00", "semantic_role": "nominal", "semantic_color": "#0D9488"}], "organ_systems": [{"name": "Hemic / Immune", "median_tpm": 45.3, "mean_tpm": 45.3, "max_tpm": 48.5, "min_tpm": 42.1, "tissue_count": 2, "tissues": ["Whole Blood", "Spleen"], "color": "#E11D48"}, {"name": "Respiratory", "median_tpm": 18.4, "mean_tpm": 18.4, "max_tpm": 18.4, "min_tpm": 18.4, "tissue_count": 1, "tissues": ["Lung"], "color": "#0D9488"}, {"name": "Digestive / Gastrointestinal", "median_tpm": 7.4, "mean_tpm": 7.2222, "max_tpm": 12.3, "min_tpm": 1.2, "tissue_count": 9, "tissues": ["Small Intestine - Terminal Ileum", "Colon - Transverse", "Colon - Sigmoid", "Stomach", "Esophagus - Mucosa", "Esophagus - Gastroesophageal Junction", "Esophagus - Muscularis", "Liver", "Pancreas"], "color": "#D97706"}, {"name": "Adipose / Integumentary", "median_tpm": 4.6, "mean_tpm": 5.2364, "max_tpm": 14.5, "min_tpm": 1.7, "tissue_count": 11, "tissues": ["Cells - EBV-transformed lymphocytes", "Skin - Sun Exposed (Lower leg)", "Skin - Not Sun Exposed (Suprapubic)", "Adipose - Visceral (Omentum)", "Minor Salivary Gland", "Adipose - Subcutaneous", "Cells - Cultured fibroblasts", "Kidney - Cortex", "Kidney - Medulla", "Bladder", "Nerve - Tibial"], "color": "#4F46E5"}, {"name": "Endocrine", "median_tpm": 2.9, "mean_tpm": 2.9333, "max_tpm": 3.8, "min_tpm": 2.1, "tissue_count": 3, "tissues": ["Thyroid", "Adrenal Gland", "Pituitary"], "color": "#059669"}, {"name": "Reproductive", "median_tpm": 2.8, "mean_tpm": 2.8, "max_tpm": 3.5, "min_tpm": 1.5, "tissue_count": 9, "tissues": ["Cervix - Ectocervix", "Breast - Mammary Tissue", "Cervix - Endocervix", "Vagina", "Ovary", "Uterus", "Fallopian Tube", "Prostate", "Testis"], "color": "#0D9488"}, {"name": "Cardiovascular", "median_tpm": 2.1, "mean_tpm": 2.12, "max_tpm": 2.5, "min_tpm": 1.8, "tissue_count": 5, "tissues": ["Artery - Aorta", "Artery - Coronary", "Artery - Tibial", "Heart - Atrial Appendage", "Heart - Left Ventricle"], "color": "#E11D48"}, {"name": "Musculoskeletal", "median_tpm": 0.8, "mean_tpm": 0.8, "max_tpm": 0.8, "min_tpm": 0.8, "tissue_count": 1, "tissues": ["Muscle - Skeletal"], "color": "#D97706"}, {"name": "Central Nervous System", "median_tpm": 0.33, "mean_tpm": 0.3446, "max_tpm": 0.48, "min_tpm": 0.22, "tissue_count": 13, "tissues": ["Brain - Spinal cord (cervical c-1)", "Brain - Cortex", "Brain - Frontal Cortex (BA9)", "Brain - Hypothalamus", "Brain - Anterior cingulate cortex (BA24)", "Brain - Hippocampus", "Brain - Amygdala", "Brain - Substantia nigra", "Brain - Nucleus accumbens (basal ganglia)", "Brain - Caudate (basal ganglia)", "Brain - Putamen (basal ganglia)", "Brain - Cerebellar Hemisphere", "Brain - Cerebellum"], "color": "#4F46E5"}], "eqtls": [{"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 2.1e-15, "neg_log10_p_value": 14.6778, "nes": 0.84, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 3.8e-14, "neg_log10_p_value": 13.4202, "nes": 0.79, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574900, "ref_allele": "G", "alt_allele": "A", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 4.5e-11, "neg_log10_p_value": 10.3468, "nes": 0.62, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31574100_C_A_b38", "rs_id": "rs1800630", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574100, "ref_allele": "C", "alt_allele": "A", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 8.7e-10, "neg_log10_p_value": 9.0605, "nes": 0.58, "effect_direction": "positive", "tss_distance": -1465, "maf": 0.15, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 1.5e-09, "neg_log10_p_value": 8.8239, "nes": 0.53, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574900, "ref_allele": "G", "alt_allele": "A", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.9e-09, "neg_log10_p_value": 8.7212, "nes": 0.55, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31576100_A_G_b38", "rs_id": "rs1799964", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31576100, "ref_allele": "A", "alt_allele": "G", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.2e-08, "neg_log10_p_value": 7.9208, "nes": -0.47, "effect_direction": "negative", "tss_distance": 535, "maf": 0.24, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 7.3e-08, "neg_log10_p_value": 7.1367, "nes": 0.46, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 9.1e-08, "neg_log10_p_value": 7.041, "nes": 0.44, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Liver", "tissue_name": "Liver", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 3.4e-07, "neg_log10_p_value": 6.4685, "nes": 0.41, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31577200_T_C_b38", "rs_id": "rs1800759", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31577200, "ref_allele": "T", "alt_allele": "C", "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 5.4e-07, "neg_log10_p_value": 6.2676, "nes": -0.38, "effect_direction": "negative", "tss_distance": 1635, "maf": 0.31, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 1.1e-06, "neg_log10_p_value": 5.9586, "nes": 0.36, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31578100_G_C_b38", "rs_id": "rs9268852", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31578100, "ref_allele": "G", "alt_allele": "C", "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.2e-06, "neg_log10_p_value": 5.6576, "nes": -0.34, "effect_direction": "negative", "tss_distance": 2535, "maf": 0.28, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.5e-06, "neg_log10_p_value": 5.6021, "nes": 0.35, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Thyroid", "tissue_name": "Thyroid", "tissue_color": "#059669", "organ_system": "Endocrine", "p_value": 4.1e-06, "neg_log10_p_value": 5.3872, "nes": 0.32, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31573800_A_T_b38", "rs_id": "rs1800610", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31573800, "ref_allele": "A", "alt_allele": "T", "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 4.2e-06, "neg_log10_p_value": 5.3768, "nes": 0.33, "effect_direction": "positive", "tss_distance": -1765, "maf": 0.21, "is_lead": false}, {"variant_id": "chr6_31576500_C_G_b38", "rs_id": "rs2857602", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31576500, "ref_allele": "C", "alt_allele": "G", "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 6.8e-06, "neg_log10_p_value": 5.1675, "nes": -0.29, "effect_direction": "negative", "tss_distance": 935, "maf": 0.35, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "tissue_color": "#E11D48", "organ_system": "Cardiovascular", "p_value": 8.3e-06, "neg_log10_p_value": 5.0809, "nes": 0.3, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}], "citation": {"text": "The GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020). doi:10.1126/science.aaz1776", "disclaimer": "GTEx expression baselines and eQTL regulatory associations are derived from post-mortem adult human donor tissues, represent baseline normal expression, and are intended strictly for scientific research purposes rather than clinical diagnostic or medical decision-making."}}
+{"system_theme": "dark", "metadata": {"gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "gene_name": "tumor necrosis factor", "gene_type": "protein_coding", "chromosome": "chr6", "start": 31575565, "end": 31578336, "strand": "+", "dataset": "gtex_v10", "gencode_version": "v39", "generated_at": "2026-12-17T15:03:02Z", "system_theme": "dark"}, "metrics": {"tau_index": 0.9094, "specificity_category": "Highly Tissue-Specific", "dynamic_ratio": 17.02, "max_tpm": 48.5, "top_tissue": "Whole Blood", "active_tissue_count": 54, "total_tissues": 54, "total_eqtls": 18, "lead_eqtl_count": 10, "top_lead_variant": "rs1800629"}, "validation": {"license_guard": "VERIFIED", "schema_version": "gtex_v10_v39", "rate_limit_qps": 1.0, "tau_status": "CRITICAL_SPECIFIC", "eqtl_threshold_p": 1e-05, "eqtl_status": "SIGNIFICANT_LOCI"}, "expression": [{"tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "organ_system": "Hemic / Immune", "color": "#E11D48", "uberon_id": "UBERON:0000178", "median_tpm": 48.5, "log2_tpm": 5.6294, "rank": 1, "ontology_color": "#C2185B", "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Spleen", "tissue_name": "Spleen", "organ_system": "Hemic / Immune", "color": "#E11D48", "uberon_id": "UBERON:0002106", "median_tpm": 42.1, "log2_tpm": 5.4296, "rank": 2, "ontology_color": "#778855", "semantic_role": "peak", "semantic_color": "#E11D48"}, {"tissue_id": "Lung", "tissue_name": "Lung", "organ_system": "Respiratory", "color": "#0D9488", "uberon_id": "UBERON:0002048", "median_tpm": 18.4, "log2_tpm": 4.278, "rank": 3, "ontology_color": "#00CCBB", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Cells_EBV-transformed_lymphocytes", "tissue_name": "Cells - EBV-transformed lymphocytes", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "EFO:0005292", "median_tpm": 14.5, "log2_tpm": 3.9542, "rank": 4, "ontology_color": "#99CC66", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Small_Intestine_Terminal_Ileum", "tissue_name": "Small Intestine - Terminal Ileum", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002116", "median_tpm": 12.3, "log2_tpm": 3.7334, "rank": 5, "ontology_color": "#555522", "semantic_role": "elevated", "semantic_color": "#4F46E5"}, {"tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001157", "median_tpm": 10.8, "log2_tpm": 3.5607, "rank": 6, "ontology_color": "#CC9955", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Colon_Sigmoid", "tissue_name": "Colon - Sigmoid", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001159", "median_tpm": 9.7, "log2_tpm": 3.4195, "rank": 7, "ontology_color": "#EEBB77", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Stomach", "tissue_name": "Stomach", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0000945", "median_tpm": 8.2, "log2_tpm": 3.2016, "rank": 8, "ontology_color": "#FFDD99", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002469", "median_tpm": 7.4, "log2_tpm": 3.0704, "rank": 9, "ontology_color": "#552200", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0004264", "median_tpm": 6.8, "log2_tpm": 2.9635, "rank": 10, "ontology_color": "#7777FF", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Gastroesophageal_Junction", "tissue_name": "Esophagus - Gastroesophageal Junction", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0007650", "median_tpm": 6.1, "log2_tpm": 2.8278, "rank": 11, "ontology_color": "#8B5A2B", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Skin_Not_Sun_Exposed_Suprapubic", "tissue_name": "Skin - Not Sun Exposed (Suprapubic)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0004264", "median_tpm": 5.9, "log2_tpm": 2.7866, "rank": 12, "ontology_color": "#0000FF", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Visceral_Omentum", "tissue_name": "Adipose - Visceral (Omentum)", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0003688", "median_tpm": 5.3, "log2_tpm": 2.6554, "rank": 13, "ontology_color": "#FFA500", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Esophagus_Muscularis", "tissue_name": "Esophagus - Muscularis", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0004648", "median_tpm": 5.2, "log2_tpm": 2.6323, "rank": 14, "ontology_color": "#BB7744", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Minor_Salivary_Gland", "tissue_name": "Minor Salivary Gland", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001832", "median_tpm": 5.1, "log2_tpm": 2.6088, "rank": 15, "ontology_color": "#99BB88", "semantic_role": "intermediate", "semantic_color": "#D97706"}, {"tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0002190", "median_tpm": 4.6, "log2_tpm": 2.4854, "rank": 16, "ontology_color": "#FF8C00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Liver", "tissue_name": "Liver", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0002107", "median_tpm": 4.1, "log2_tpm": 2.3505, "rank": 17, "ontology_color": "#AABB66", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cells_Cultured_fibroblasts", "tissue_name": "Cells - Cultured fibroblasts", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "EFO:0002009", "median_tpm": 3.9, "log2_tpm": 2.2928, "rank": 18, "ontology_color": "#AAEE77", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Thyroid", "tissue_name": "Thyroid", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0002046", "median_tpm": 3.8, "log2_tpm": 2.263, "rank": 19, "ontology_color": "#006600", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Cortex", "tissue_name": "Kidney - Cortex", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001225", "median_tpm": 3.7, "log2_tpm": 2.2327, "rank": 20, "ontology_color": "#226666", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Ectocervix", "tissue_name": "Cervix - Ectocervix", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0012249", "median_tpm": 3.5, "log2_tpm": 2.1699, "rank": 21, "ontology_color": "#00AAAA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Breast_Mammary_Tissue", "tissue_name": "Breast - Mammary Tissue", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000310", "median_tpm": 3.4, "log2_tpm": 2.1375, "rank": 22, "ontology_color": "#33CCCC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Cervix_Endocervix", "tissue_name": "Cervix - Endocervix", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000002", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 23, "ontology_color": "#008888", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Kidney_Medulla", "tissue_name": "Kidney - Medulla", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0000362", "median_tpm": 3.2, "log2_tpm": 2.0704, "rank": 24, "ontology_color": "#114444", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Vagina", "tissue_name": "Vagina", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000996", "median_tpm": 3.1, "log2_tpm": 2.0356, "rank": 25, "ontology_color": "#FF55AA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Adrenal_Gland", "tissue_name": "Adrenal Gland", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0002369", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 26, "ontology_color": "#33AA00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Bladder", "tissue_name": "Bladder", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001255", "median_tpm": 2.9, "log2_tpm": 1.9635, "rank": 27, "ontology_color": "#AA8800", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Ovary", "tissue_name": "Ovary", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000992", "median_tpm": 2.8, "log2_tpm": 1.926, "rank": 28, "ontology_color": "#FFAACC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Uterus", "tissue_name": "Uterus", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000995", "median_tpm": 2.7, "log2_tpm": 1.8875, "rank": 29, "ontology_color": "#FF66FF", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Fallopian_Tube", "tissue_name": "Fallopian Tube", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0001303", "median_tpm": 2.6, "log2_tpm": 1.848, "rank": 30, "ontology_color": "#00CCCC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0000947", "median_tpm": 2.5, "log2_tpm": 1.8074, "rank": 31, "ontology_color": "#FF5555", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Prostate", "tissue_name": "Prostate", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0002367", "median_tpm": 2.4, "log2_tpm": 1.7655, "rank": 32, "ontology_color": "#DDDDDD", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Coronary", "tissue_name": "Artery - Coronary", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0001621", "median_tpm": 2.3, "log2_tpm": 1.7225, "rank": 33, "ontology_color": "#EE4444", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Artery_Tibial", "tissue_name": "Artery - Tibial", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0007610", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 34, "ontology_color": "#DD2222", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pituitary", "tissue_name": "Pituitary", "organ_system": "Endocrine", "color": "#059669", "uberon_id": "UBERON:0000007", "median_tpm": 2.1, "log2_tpm": 1.6323, "rank": 35, "ontology_color": "#AAFF99", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Atrial_Appendage", "tissue_name": "Heart - Atrial Appendage", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0006618", "median_tpm": 1.9, "log2_tpm": 1.5361, "rank": 36, "ontology_color": "#990000", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Heart_Left_Ventricle", "tissue_name": "Heart - Left Ventricle", "organ_system": "Cardiovascular", "color": "#E11D48", "uberon_id": "UBERON:0002084", "median_tpm": 1.8, "log2_tpm": 1.4854, "rank": 37, "ontology_color": "#D32F2F", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Nerve_Tibial", "tissue_name": "Nerve - Tibial", "organ_system": "Adipose / Integumentary", "color": "#4F46E5", "uberon_id": "UBERON:0001323", "median_tpm": 1.7, "log2_tpm": 1.433, "rank": 38, "ontology_color": "#FFDD33", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Testis", "tissue_name": "Testis", "organ_system": "Reproductive", "color": "#0D9488", "uberon_id": "UBERON:0000473", "median_tpm": 1.5, "log2_tpm": 1.3219, "rank": 39, "ontology_color": "#AAAAAA", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Pancreas", "tissue_name": "Pancreas", "organ_system": "Digestive / Gastrointestinal", "color": "#D97706", "uberon_id": "UBERON:0001264", "median_tpm": 1.2, "log2_tpm": 1.1375, "rank": 40, "ontology_color": "#995522", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Muscle_Skeletal", "tissue_name": "Muscle - Skeletal", "organ_system": "Musculoskeletal", "color": "#D97706", "uberon_id": "UBERON:0001134", "median_tpm": 0.8, "log2_tpm": 0.848, "rank": 41, "ontology_color": "#AAEEFF", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Spinal_cord_cervical_c-1", "tissue_name": "Brain - Spinal cord (cervical c-1)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002726", "median_tpm": 0.48, "log2_tpm": 0.5656, "rank": 42, "ontology_color": "#D1C4E9", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cortex", "tissue_name": "Brain - Cortex", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001851", "median_tpm": 0.45, "log2_tpm": 0.5361, "rank": 43, "ontology_color": "#7B1FA2", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Frontal_Cortex_BA9", "tissue_name": "Brain - Frontal Cortex (BA9)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0009834", "median_tpm": 0.42, "log2_tpm": 0.5059, "rank": 44, "ontology_color": "#9C27B0", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hypothalamus", "tissue_name": "Brain - Hypothalamus", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001898", "median_tpm": 0.41, "log2_tpm": 0.4957, "rank": 45, "ontology_color": "#BA68C8", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Anterior_cingulate_cortex_BA24", "tissue_name": "Brain - Anterior cingulate cortex (BA24)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0009835", "median_tpm": 0.38, "log2_tpm": 0.4647, "rank": 46, "ontology_color": "#EEEE22", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Hippocampus", "tissue_name": "Brain - Hippocampus", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002310", "median_tpm": 0.35, "log2_tpm": 0.433, "rank": 47, "ontology_color": "#AB47BC", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Amygdala", "tissue_name": "Brain - Amygdala", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001876", "median_tpm": 0.33, "log2_tpm": 0.4114, "rank": 48, "ontology_color": "#EEEE00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Substantia_nigra", "tissue_name": "Brain - Substantia nigra", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002038", "median_tpm": 0.32, "log2_tpm": 0.4005, "rank": 49, "ontology_color": "#B39DDB", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Nucleus_accumbens_basal_ganglia", "tissue_name": "Brain - Nucleus accumbens (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001882", "median_tpm": 0.31, "log2_tpm": 0.3896, "rank": 50, "ontology_color": "#CE93D8", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Caudate_basal_ganglia", "tissue_name": "Brain - Caudate (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002420", "median_tpm": 0.29, "log2_tpm": 0.3674, "rank": 51, "ontology_color": "#EEEE55", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Putamen_basal_ganglia", "tissue_name": "Brain - Putamen (basal ganglia)", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0001874", "median_tpm": 0.28, "log2_tpm": 0.3561, "rank": 52, "ontology_color": "#E1BEE7", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellar_Hemisphere", "tissue_name": "Brain - Cerebellar Hemisphere", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002245", "median_tpm": 0.24, "log2_tpm": 0.3103, "rank": 53, "ontology_color": "#EEDD00", "semantic_role": "nominal", "semantic_color": "#0D9488"}, {"tissue_id": "Brain_Cerebellum", "tissue_name": "Brain - Cerebellum", "organ_system": "Central Nervous System", "color": "#4F46E5", "uberon_id": "UBERON:0002037", "median_tpm": 0.22, "log2_tpm": 0.2869, "rank": 54, "ontology_color": "#EECC00", "semantic_role": "nominal", "semantic_color": "#0D9488"}], "organ_systems": [{"name": "Hemic / Immune", "median_tpm": 45.3, "mean_tpm": 45.3, "max_tpm": 48.5, "min_tpm": 42.1, "tissue_count": 2, "tissues": ["Whole Blood", "Spleen"], "color": "#E11D48"}, {"name": "Respiratory", "median_tpm": 18.4, "mean_tpm": 18.4, "max_tpm": 18.4, "min_tpm": 18.4, "tissue_count": 1, "tissues": ["Lung"], "color": "#0D9488"}, {"name": "Digestive / Gastrointestinal", "median_tpm": 7.4, "mean_tpm": 7.2222, "max_tpm": 12.3, "min_tpm": 1.2, "tissue_count": 9, "tissues": ["Small Intestine - Terminal Ileum", "Colon - Transverse", "Colon - Sigmoid", "Stomach", "Esophagus - Mucosa", "Esophagus - Gastroesophageal Junction", "Esophagus - Muscularis", "Liver", "Pancreas"], "color": "#D97706"}, {"name": "Adipose / Integumentary", "median_tpm": 4.6, "mean_tpm": 5.2364, "max_tpm": 14.5, "min_tpm": 1.7, "tissue_count": 11, "tissues": ["Cells - EBV-transformed lymphocytes", "Skin - Sun Exposed (Lower leg)", "Skin - Not Sun Exposed (Suprapubic)", "Adipose - Visceral (Omentum)", "Minor Salivary Gland", "Adipose - Subcutaneous", "Cells - Cultured fibroblasts", "Kidney - Cortex", "Kidney - Medulla", "Bladder", "Nerve - Tibial"], "color": "#4F46E5"}, {"name": "Endocrine", "median_tpm": 2.9, "mean_tpm": 2.9333, "max_tpm": 3.8, "min_tpm": 2.1, "tissue_count": 3, "tissues": ["Thyroid", "Adrenal Gland", "Pituitary"], "color": "#059669"}, {"name": "Reproductive", "median_tpm": 2.8, "mean_tpm": 2.8, "max_tpm": 3.5, "min_tpm": 1.5, "tissue_count": 9, "tissues": ["Cervix - Ectocervix", "Breast - Mammary Tissue", "Cervix - Endocervix", "Vagina", "Ovary", "Uterus", "Fallopian Tube", "Prostate", "Testis"], "color": "#0D9488"}, {"name": "Cardiovascular", "median_tpm": 2.1, "mean_tpm": 2.12, "max_tpm": 2.5, "min_tpm": 1.8, "tissue_count": 5, "tissues": ["Artery - Aorta", "Artery - Coronary", "Artery - Tibial", "Heart - Atrial Appendage", "Heart - Left Ventricle"], "color": "#E11D48"}, {"name": "Musculoskeletal", "median_tpm": 0.8, "mean_tpm": 0.8, "max_tpm": 0.8, "min_tpm": 0.8, "tissue_count": 1, "tissues": ["Muscle - Skeletal"], "color": "#D97706"}, {"name": "Central Nervous System", "median_tpm": 0.33, "mean_tpm": 0.3446, "max_tpm": 0.48, "min_tpm": 0.22, "tissue_count": 13, "tissues": ["Brain - Spinal cord (cervical c-1)", "Brain - Cortex", "Brain - Frontal Cortex (BA9)", "Brain - Hypothalamus", "Brain - Anterior cingulate cortex (BA24)", "Brain - Hippocampus", "Brain - Amygdala", "Brain - Substantia nigra", "Brain - Nucleus accumbens (basal ganglia)", "Brain - Caudate (basal ganglia)", "Brain - Putamen (basal ganglia)", "Brain - Cerebellar Hemisphere", "Brain - Cerebellum"], "color": "#4F46E5"}], "eqtls": [{"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 2.1e-15, "neg_log10_p_value": 14.6778, "nes": 0.84, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 3.8e-14, "neg_log10_p_value": 13.4202, "nes": 0.79, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574900, "ref_allele": "G", "alt_allele": "A", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 4.5e-11, "neg_log10_p_value": 10.3468, "nes": 0.62, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31574100_C_A_b38", "rs_id": "rs1800630", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574100, "ref_allele": "C", "alt_allele": "A", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 8.7e-10, "neg_log10_p_value": 9.0605, "nes": 0.58, "effect_direction": "positive", "tss_distance": -1465, "maf": 0.15, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 1.5e-09, "neg_log10_p_value": 8.8239, "nes": 0.53, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31574900_G_A_b38", "rs_id": "rs361525", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31574900, "ref_allele": "G", "alt_allele": "A", "tissue_id": "Spleen", "tissue_name": "Spleen", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.9e-09, "neg_log10_p_value": 8.7212, "nes": 0.55, "effect_direction": "positive", "tss_distance": -665, "maf": 0.08, "is_lead": false}, {"variant_id": "chr6_31576100_A_G_b38", "rs_id": "rs1799964", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31576100, "ref_allele": "A", "alt_allele": "G", "tissue_id": "Whole_Blood", "tissue_name": "Whole Blood", "tissue_color": "#E11D48", "organ_system": "Hemic / Immune", "p_value": 1.2e-08, "neg_log10_p_value": 7.9208, "nes": -0.47, "effect_direction": "negative", "tss_distance": 535, "maf": 0.24, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 7.3e-08, "neg_log10_p_value": 7.1367, "nes": 0.46, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 9.1e-08, "neg_log10_p_value": 7.041, "nes": 0.44, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Liver", "tissue_name": "Liver", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 3.4e-07, "neg_log10_p_value": 6.4685, "nes": 0.41, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31577200_T_C_b38", "rs_id": "rs1800759", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31577200, "ref_allele": "T", "alt_allele": "C", "tissue_id": "Lung", "tissue_name": "Lung", "tissue_color": "#0D9488", "organ_system": "Respiratory", "p_value": 5.4e-07, "neg_log10_p_value": 6.2676, "nes": -0.38, "effect_direction": "negative", "tss_distance": 1635, "maf": 0.31, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 1.1e-06, "neg_log10_p_value": 5.9586, "nes": 0.36, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31578100_G_C_b38", "rs_id": "rs9268852", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31578100, "ref_allele": "G", "alt_allele": "C", "tissue_id": "Colon_Transverse", "tissue_name": "Colon - Transverse", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.2e-06, "neg_log10_p_value": 5.6576, "nes": -0.34, "effect_direction": "negative", "tss_distance": 2535, "maf": 0.28, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Esophagus_Mucosa", "tissue_name": "Esophagus - Mucosa", "tissue_color": "#D97706", "organ_system": "Digestive / Gastrointestinal", "p_value": 2.5e-06, "neg_log10_p_value": 5.6021, "nes": 0.35, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Thyroid", "tissue_name": "Thyroid", "tissue_color": "#059669", "organ_system": "Endocrine", "p_value": 4.1e-06, "neg_log10_p_value": 5.3872, "nes": 0.32, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}, {"variant_id": "chr6_31573800_A_T_b38", "rs_id": "rs1800610", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31573800, "ref_allele": "A", "alt_allele": "T", "tissue_id": "Skin_Sun_Exposed_Lower_leg", "tissue_name": "Skin - Sun Exposed (Lower leg)", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 4.2e-06, "neg_log10_p_value": 5.3768, "nes": 0.33, "effect_direction": "positive", "tss_distance": -1765, "maf": 0.21, "is_lead": false}, {"variant_id": "chr6_31576500_C_G_b38", "rs_id": "rs2857602", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31576500, "ref_allele": "C", "alt_allele": "G", "tissue_id": "Adipose_Subcutaneous", "tissue_name": "Adipose - Subcutaneous", "tissue_color": "#4F46E5", "organ_system": "Adipose / Integumentary", "p_value": 6.8e-06, "neg_log10_p_value": 5.1675, "nes": -0.29, "effect_direction": "negative", "tss_distance": 935, "maf": 0.35, "is_lead": false}, {"variant_id": "chr6_31575200_C_T_b38", "rs_id": "rs1800629", "gene_symbol": "TNF", "gencode_id": "ENSG00000232810.2", "chromosome": "chr6", "position": 31575200, "ref_allele": "C", "alt_allele": "T", "tissue_id": "Artery_Aorta", "tissue_name": "Artery - Aorta", "tissue_color": "#E11D48", "organ_system": "Cardiovascular", "p_value": 8.3e-06, "neg_log10_p_value": 5.0809, "nes": 0.3, "effect_direction": "positive", "tss_distance": -365, "maf": 0.19, "is_lead": true}], "citation": {"text": "The GTEx Consortium. The GTEx Consortium atlas of genetic regulatory effects across human tissues. Science 369, 1318-1330 (2020). doi:10.1126/science.aaz1776", "disclaimer": "GTEx expression baselines and eQTL regulatory associations are derived from post-mortem adult human donor tissues, represent baseline normal expression, and are intended strictly for scientific research purposes rather than clinical diagnostic or medical decision-making."}}
   </script>
 
   <div class="dashboard-shell">
@@ -563,7 +572,7 @@
 
         <div class="telemetry-meta">
           <div>Release: <span id="header-dataset">gtex_v10</span> (<span id="header-gencode-ver">v39</span>)</div>
-          <div>Synced: <span id="header-generated-at">2026-12-16T18:28:11Z</span></div>
+          <div>Synced: <span id="header-generated-at">2026-12-17T15:03:02Z</span></div>
         </div>
       </div>
     </header>
@@ -599,23 +608,23 @@
 
     <!-- VIEW NAVIGATION BAR -->
     <nav class="view-nav" aria-label="Dashboard Sections">
-      <div class="nav-tabs">
-        <button id="tab-btn-expression" type="button" class="nav-tab-btn tab-active" onclick="switchTab('expression')">
+      <div class="nav-tabs" role="tablist" aria-label="Dashboard Views">
+        <button id="tab-btn-expression" type="button" role="tab" aria-selected="true" aria-controls="tab-content-expression" class="nav-tab-btn tab-active" onclick="switchTab('expression')">
           Expression Atlas (54 Tissues)
         </button>
-        <button id="tab-btn-physics" type="button" class="nav-tab-btn" onclick="switchTab('physics')">
+        <button id="tab-btn-physics" type="button" role="tab" aria-selected="false" aria-controls="tab-content-physics" class="nav-tab-btn" onclick="switchTab('physics')">
           Interactive Relationship Node Map
         </button>
-        <button id="tab-btn-structural" type="button" class="nav-tab-btn" onclick="switchTab('structural')">
+        <button id="tab-btn-structural" type="button" role="tab" aria-selected="false" aria-controls="tab-content-structural" class="nav-tab-btn" onclick="switchTab('structural')">
           Structural Data Diagram (3D)
         </button>
-        <button id="tab-btn-organs" type="button" class="nav-tab-btn" onclick="switchTab('organs')">
+        <button id="tab-btn-organs" type="button" role="tab" aria-selected="false" aria-controls="tab-content-organs" class="nav-tab-btn" onclick="switchTab('organs')">
           Organ System Matrix &amp; Breakdown
         </button>
-        <button id="tab-btn-eqtls" type="button" class="nav-tab-btn" onclick="switchTab('eqtls')">
+        <button id="tab-btn-eqtls" type="button" role="tab" aria-selected="false" aria-controls="tab-content-eqtls" class="nav-tab-btn" onclick="switchTab('eqtls')">
           cis-eQTL Regulatory Landscape
         </button>
-        <button id="tab-btn-table" type="button" class="nav-tab-btn" onclick="switchTab('table')">
+        <button id="tab-btn-table" type="button" role="tab" aria-selected="false" aria-controls="tab-content-table" class="nav-tab-btn" onclick="switchTab('table')">
           Data Explorer &amp; Export
         </button>
       </div>
@@ -630,7 +639,7 @@
     </nav>
 
     <!-- TAB 1: 54-TISSUE QUANTITATIVE EXPRESSION ATLAS -->
-    <section id="tab-content-expression" class="bento-cell">
+    <section id="tab-content-expression" role="tabpanel" aria-labelledby="tab-btn-expression" class="bento-cell">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">54-Tissue Quantitative RNA Expression Profile</h2>
@@ -638,19 +647,19 @@
         </div>
         <div class="control-group">
           <span class="control-label">Scale:</span>
-          <button id="scale-linear" type="button" class="ctrl-btn ctrl-active" onclick="setScale('linear')">Linear TPM</button>
-          <button id="scale-log2" type="button" class="ctrl-btn" onclick="setScale('log2')">log2(TPM + 1)</button>
+          <button id="scale-linear" type="button" class="ctrl-btn ctrl-active" aria-pressed="true" onclick="setScale('linear')">Linear TPM</button>
+          <button id="scale-log2" type="button" class="ctrl-btn" aria-pressed="false" onclick="setScale('log2')">log2(TPM + 1)</button>
           <span class="control-label" style="margin-left: 0.5rem;">Sort:</span>
-          <button id="sort-val" type="button" class="ctrl-btn ctrl-active" onclick="setSort('value')">Expression Value</button>
-          <button id="sort-organ" type="button" class="ctrl-btn" onclick="setSort('organ')">Organ System</button>
-          <button id="sort-alpha" type="button" class="ctrl-btn" onclick="setSort('alpha')">Alphabetical</button>
+          <button id="sort-val" type="button" class="ctrl-btn ctrl-active" aria-pressed="true" onclick="setSort('value')">Expression Value</button>
+          <button id="sort-organ" type="button" class="ctrl-btn" aria-pressed="false" onclick="setSort('organ')">Organ System</button>
+          <button id="sort-alpha" type="button" class="ctrl-btn" aria-pressed="false" onclick="setSort('alpha')">Alphabetical</button>
         </div>
       </div>
       <div id="expression-chart-container" class="data-table-wrap"></div>
     </section>
 
     <!-- TAB 2: INTERACTIVE RELATIONSHIP NODE MAP -->
-    <section id="tab-content-physics" class="bento-cell hidden">
+    <section id="tab-content-physics" role="tabpanel" aria-labelledby="tab-btn-physics" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Interactive Relationship Node Map</h2>
@@ -661,7 +670,7 @@
           <select id="physics-organ-filter" class="ctrl-select" onchange="filterPhysicsOrgan(this.value)">
             <option value="ALL">All 9 Organ Systems</option>
           </select>
-          <button id="physics-pause-btn" type="button" class="ctrl-btn" onclick="togglePhysicsSimulation()">Pause Physics</button>
+          <button id="physics-pause-btn" type="button" class="ctrl-btn" aria-pressed="false" onclick="togglePhysicsSimulation()">Pause Physics</button>
           <button id="physics-zoom-in-btn" type="button" class="ctrl-btn" onclick="zoomPhysicsViewport(1.2)">Zoom +</button>
           <button id="physics-zoom-out-btn" type="button" class="ctrl-btn" onclick="zoomPhysicsViewport(0.833)">Zoom -</button>
           <button id="physics-reset-btn" type="button" class="ctrl-btn ctrl-active" onclick="resetPhysicsNetwork()">Reset Network</button>
@@ -674,7 +683,7 @@
     </section>
 
     <!-- TAB 3: STRUCTURAL DATA DIAGRAM (3D GENOMIC & MOLECULAR LOCUS VIEW) -->
-    <section id="tab-content-structural" class="bento-cell hidden">
+    <section id="tab-content-structural" role="tabpanel" aria-labelledby="tab-btn-structural" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Structural Data Diagram</h2>
@@ -682,7 +691,7 @@
         </div>
         <div class="control-group">
           <span id="structural-renderer-badge" class="status-badge status-teal">RENDERER: INITIALIZING</span>
-          <button id="structural-rotate-btn" type="button" class="ctrl-btn ctrl-active" onclick="toggleStructuralAutoRotate()">Auto-Rotate: ON</button>
+          <button id="structural-rotate-btn" type="button" class="ctrl-btn ctrl-active" aria-pressed="true" onclick="toggleStructuralAutoRotate()">Auto-Rotate: ON</button>
           <button id="structural-mode-btn" type="button" class="ctrl-btn" onclick="toggleStructuralProjectionMode()">Switch Renderer</button>
           <button id="structural-zoom-in-btn" type="button" class="ctrl-btn" onclick="zoomStructural3D(1.18)">Zoom +</button>
           <button id="structural-zoom-out-btn" type="button" class="ctrl-btn" onclick="zoomStructural3D(0.85)">Zoom -</button>
@@ -720,7 +729,7 @@
     </section>
 
     <!-- TAB 4: ORGAN SYSTEM CONCENTRATION MATRIX & BREAKDOWN -->
-    <section id="tab-content-organs" class="bento-cell hidden">
+    <section id="tab-content-organs" role="tabpanel" aria-labelledby="tab-btn-organs" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Organ System Concentration Matrix &amp; Breakdown</h2>
@@ -737,7 +746,7 @@
     </section>
 
     <!-- TAB 5: cis-eQTL REGULATORY LANDSCAPE -->
-    <section id="tab-content-eqtls" class="bento-cell hidden">
+    <section id="tab-content-eqtls" role="tabpanel" aria-labelledby="tab-btn-eqtls" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">cis-eQTL Regulatory Association Map</h2>
@@ -753,15 +762,15 @@
     </section>
 
     <!-- TAB 6: DATA EXPLORER & EXPORT -->
-    <section id="tab-content-table" class="bento-cell hidden">
+    <section id="tab-content-table" role="tabpanel" aria-labelledby="tab-btn-table" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Tabular Data Explorer &amp; Export</h2>
           <p class="section-desc">Searchable empirical records formatted with tabular monospaced numerals and thin horizontal row dividers.</p>
         </div>
         <div class="control-group">
-          <input type="text" id="table-search" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="debouncedRenderTable()">
-          <select id="table-dataset-select" class="ctrl-select" onchange="renderTable()">
+          <input type="text" id="table-search" aria-label="Filter table rows" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="debouncedRenderTable()">
+          <select id="table-dataset-select" aria-label="Select table dataset" class="ctrl-select" onchange="renderTable()">
             <option value="expression">54 Tissue Expression Atlas</option>
             <option value="eqtls">cis-eQTL Associations</option>
           </select>
@@ -785,7 +794,7 @@
             <div>Target Symbol: <strong id="footer-gene-symbol" style="color: var(--text-primary);">TNF</strong> (<span id="footer-gencode-id">ENSG00000232810.2</span>)</div>
             <div>Dataset Build: <span id="footer-dataset">gtex_v10</span> / GENCODE <span id="footer-gencode-ver">v39</span></div>
             <div>Validation State: <span id="footer-validation-state" class="text-emerald">VERIFIED_EMPIRICAL_PAYLOAD</span></div>
-            <div>Host OS Fallback Theme: <span id="footer-system-theme">light</span></div>
+            <div>Host OS Fallback Theme: <span id="footer-system-theme">dark</span></div>
           </div>
         </div>
         <div>
@@ -1085,9 +1094,11 @@
         if (btn && sec) {
           if (t === tabId) {
             btn.className = "nav-tab-btn tab-active";
+            btn.setAttribute("aria-selected", "true");
             sec.classList.remove("hidden");
           } else {
             btn.className = "nav-tab-btn";
+            btn.setAttribute("aria-selected", "false");
             sec.classList.add("hidden");
           }
         }
@@ -1116,8 +1127,14 @@
       currentScale = scale;
       const linBtn = document.getElementById("scale-linear");
       const logBtn = document.getElementById("scale-log2");
-      if (linBtn) linBtn.className = scale === "linear" ? "ctrl-btn ctrl-active" : "ctrl-btn";
-      if (logBtn) logBtn.className = scale === "log2" ? "ctrl-btn ctrl-active" : "ctrl-btn";
+      if (linBtn) {
+        linBtn.className = scale === "linear" ? "ctrl-btn ctrl-active" : "ctrl-btn";
+        linBtn.setAttribute("aria-pressed", scale === "linear" ? "true" : "false");
+      }
+      if (logBtn) {
+        logBtn.className = scale === "log2" ? "ctrl-btn ctrl-active" : "ctrl-btn";
+        logBtn.setAttribute("aria-pressed", scale === "log2" ? "true" : "false");
+      }
       renderExpressionChart();
     }
 
@@ -1127,6 +1144,7 @@
         const btn = document.getElementById("sort-" + (sm === "value" ? "val" : sm));
         if (btn) {
           btn.className = sm === sortMode ? "ctrl-btn ctrl-active" : "ctrl-btn";
+          btn.setAttribute("aria-pressed", sm === sortMode ? "true" : "false");
         }
       });
       renderExpressionChart();
@@ -1233,14 +1251,17 @@
     function populateOrganFilterDropdown() {
       const select = document.getElementById("physics-organ-filter");
       if (!select) return;
-      const currentVal = select.value || "ALL";
       const systems = gtexData.organ_systems || [];
-      let opts = '<option value="ALL">All ' + systems.length + ' Organ Systems</option>';
+      const currentVal = selectedOrganFilter || select.value || "ALL";
+      const hasCurrent = currentVal !== "ALL" && systems.some(os => os.name === currentVal);
+      selectedOrganFilter = hasCurrent ? currentVal : "ALL";
+      let opts = '<option value="ALL"' + (selectedOrganFilter === "ALL" ? ' selected' : '') + '>All ' + systems.length + ' Organ Systems</option>';
       systems.forEach(os => {
-        const selAttr = os.name === currentVal ? ' selected' : '';
+        const selAttr = os.name === selectedOrganFilter ? ' selected' : '';
         opts += '<option value="' + escapeHtml(os.name) + '"' + selAttr + '>' + escapeHtml(os.name) + ' (' + escapeHtml(os.tissue_count) + ')</option>';
       });
       select.innerHTML = opts;
+      select.value = selectedOrganFilter;
     }
 
     function initPhysicsNetwork() {
@@ -1334,10 +1355,11 @@
         physicsNodes.push(node);
 
         if (hub) {
+          const totalSites = Math.max(54, (gtexData.expression || []).length);
           physicsEdges.push({
             source: node,
             target: hub,
-            length: 58 + (54 - t.rank) * 0.45,
+            length: Math.max(36, 58 + (totalSites - t.rank) * 0.45),
             stiffness: 0.045,
             color: semColor,
             rgb: hexToRgb(semColor)
@@ -1371,6 +1393,7 @@
       const btn = document.getElementById("physics-pause-btn");
       if (btn) {
         btn.textContent = physicsRunning ? "Pause Physics" : "Resume Physics";
+        btn.setAttribute("aria-pressed", physicsRunning ? "false" : "true");
       }
       if (physicsRunning) {
         physicsLoop();
@@ -1384,12 +1407,20 @@
       physicsZoom = 1.0;
       physicsPanX = 0.0;
       physicsPanY = 0.0;
+      draggedNode = null;
+      hoveredNode = null;
+      isPanningViewport = false;
       lastHoveredPhysicsNode = null;
+      const tooltip = document.getElementById("physics-tooltip");
+      if (tooltip) tooltip.classList.add("hidden");
       setupPhysicsNodes();
       if (!physicsRunning) {
         physicsRunning = true;
         const btn = document.getElementById("physics-pause-btn");
-        if (btn) btn.textContent = "Pause Physics";
+        if (btn) {
+          btn.textContent = "Pause Physics";
+          btn.setAttribute("aria-pressed", "false");
+        }
       }
       if (!physicsAnimId && currentTab === "physics") {
         physicsLoop();
@@ -1685,6 +1716,7 @@
         draggedNode.y = pos.y;
         draggedNode.vx = 0;
         draggedNode.vy = 0;
+        if (!physicsRunning) drawPhysics();
         evt.preventDefault();
       }
     }
@@ -2078,9 +2110,13 @@
       if (btn) {
         btn.textContent = structuralAutoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF";
         btn.className = structuralAutoRotate ? "ctrl-btn ctrl-active" : "ctrl-btn";
+        btn.setAttribute("aria-pressed", structuralAutoRotate ? "true" : "false");
       }
       if (structuralAutoRotate && !structuralAnimId && currentTab === "structural") {
         structuralLoop();
+      } else if (!structuralAutoRotate && structuralAnimId) {
+        cancelAnimationFrame(structuralAnimId);
+        structuralAnimId = null;
       }
     }
 
@@ -2256,8 +2292,9 @@
         const dx = p.sx - mx;
         const dy = p.sy - my;
         if (dx * dx + dy * dy <= (p.r + 5) * (p.r + 5)) {
-          hit = p;
-          break;
+          if (!hit || p.z < hit.z) {
+            hit = p;
+          }
         }
       }
 
@@ -2579,7 +2616,7 @@
 
     function csvCell(v) {
       let s = String(v ?? "");
-      if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) {
+      if ((/^[\s]*[=+\-@]/.test(s) || /^[\t\r]/.test(s)) && !/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s)) {
         s = "'" + s;
       }
       return '"' + s.replace(/"/g, '""') + '"';
@@ -2606,8 +2643,11 @@
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
+        const safeSymbol = String((gtexData.metadata && gtexData.metadata.gene_symbol) || "gene")
+          .replace(/[^A-Za-z0-9._-]+/g, "_")
+          .replace(/^_+|_+$/g, "") || "gene";
         link.setAttribute("href", url);
-        link.setAttribute("download", "gtex_" + ((gtexData.metadata && gtexData.metadata.gene_symbol) || "gene") + "_" + dataset + ".csv");
+        link.setAttribute("download", "gtex_" + safeSymbol + "_" + dataset + ".csv");
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -2648,15 +2688,22 @@
       if (topTissueEl && metrics.top_tissue !== undefined && metrics.top_tissue !== null) {
         topTissueEl.setAttribute("title", String(metrics.top_tissue));
       }
-      setText("kpi-top-tissue-sub", "Peak: " + metrics.max_tpm + " TPM");
+      if (metrics.max_tpm !== undefined && metrics.max_tpm !== null) {
+        setText("kpi-top-tissue-sub", "Peak: " + metrics.max_tpm + " TPM");
+      }
       setText("kpi-max-tpm", metrics.max_tpm);
-      if (metrics.dynamic_ratio !== undefined) {
+      if (metrics.dynamic_ratio !== undefined && metrics.dynamic_ratio !== null) {
         setText("kpi-dynamic-ratio", "Dynamic Ratio: " + metrics.dynamic_ratio + "x");
       }
       setText("kpi-tau-index", metrics.tau_index);
-      setText("kpi-active-tissues", metrics.active_tissue_count + " / " + metrics.total_tissues);
+      if (
+        metrics.active_tissue_count !== undefined && metrics.active_tissue_count !== null &&
+        metrics.total_tissues !== undefined && metrics.total_tissues !== null
+      ) {
+        setText("kpi-active-tissues", metrics.active_tissue_count + " / " + metrics.total_tissues);
+      }
       setText("kpi-total-eqtls", metrics.total_eqtls);
-      if (metrics.top_lead_variant !== undefined) {
+      if (metrics.top_lead_variant !== undefined && metrics.top_lead_variant !== null) {
         setText("kpi-lead-variant", "Top Lead: " + metrics.top_lead_variant);
       }
 
@@ -2667,19 +2714,51 @@
     }
 
     function syncPhysicsNodeMetrics() {
-      if (!physicsInitialized || physicsNodes.length === 0) return;
-      const exprById = {};
+      populateOrganFilterDropdown();
+      if (!physicsInitialized) return;
       const expression = gtexData.expression || [];
+      const organSystems = gtexData.organ_systems || [];
+      const exprById = {};
       expression.forEach(t => { exprById["tissue_" + t.tissue_id] = t; });
+      const organById = {};
+      organSystems.forEach(os => { organById["hub_" + os.name] = os; });
+
+      const existingTissueCount = physicsNodes.filter(n => n.type === "tissue").length;
+      const existingHubCount = physicsNodes.filter(n => n.type === "hub").length;
+      const sameTopology =
+        existingTissueCount === expression.length &&
+        existingHubCount === organSystems.length &&
+        physicsNodes.every(n => (n.type === "tissue" ? Boolean(exprById[n.id]) : Boolean(organById[n.id])));
+
+      if (!sameTopology) {
+        draggedNode = null;
+        hoveredNode = null;
+        lastHoveredPhysicsNode = null;
+        const tooltip = document.getElementById("physics-tooltip");
+        if (tooltip) tooltip.classList.add("hidden");
+        setupPhysicsNodes();
+        wakePhysicsLoop();
+        return;
+      }
+
       const maxTpm = Math.max(...expression.map(t => t.median_tpm), 1.0);
+      const maxOrganTpm = Math.max(...organSystems.map(o => o.median_tpm), 1.0);
       physicsNodes.forEach(n => {
         if (n.type === "tissue" && exprById[n.id]) {
           const t = exprById[n.id];
+          n.name = t.tissue_name;
+          n.organ_system = t.organ_system;
           n.median_tpm = t.median_tpm;
           n.log2_tpm = t.log2_tpm;
           n.rank = t.rank;
           n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
           n.color = semanticColorForTissue(t, maxTpm);
+        } else if (n.type === "hub" && organById[n.id]) {
+          const os = organById[n.id];
+          n.median_tpm = os.median_tpm;
+          n.tissue_count = os.tissue_count;
+          n.radius = 19 + Math.min(14, os.median_tpm * 0.35);
+          n.color = semanticColorForOrganRatio(os.median_tpm / maxOrganTpm);
         }
       });
       physicsEdges.forEach(e => {
@@ -2741,6 +2820,11 @@
         });
         source.addEventListener("error", () => {
           source.close();
+          const badge = document.getElementById("header-sse-badge");
+          if (badge) {
+            badge.textContent = "MODE: STANDALONE_READY";
+            badge.className = "status-badge status-nominal";
+          }
         });
       } catch (e) {}
     }

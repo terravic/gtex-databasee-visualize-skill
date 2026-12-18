@@ -65,6 +65,8 @@ def _detect_darwin_theme() -> str:
         ["defaults", "read", "-g", "AppleInterfaceStyle"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=1.5,
         check=False,
     )
@@ -94,7 +96,15 @@ def _detect_linux_theme() -> str:
         ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"],
     ):
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1.5, check=False)
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=1.5,
+                check=False,
+            )
         except FileNotFoundError:
             break
         except Exception:
@@ -110,7 +120,7 @@ def _detect_linux_theme() -> str:
     kde_cfg = pathlib.Path.home() / ".config" / "kdeglobals"
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     try:
-        if parser.read(kde_cfg, encoding="utf-8"):
+        if parser.read(kde_cfg, encoding="utf-8-sig"):
             scheme = (
                 parser.get("General", "ColorScheme", fallback="")
                 or parser.get("KDE", "LookAndFeelPackage", fallback="")
@@ -190,8 +200,8 @@ def _parse_gene_metadata(gene_data) -> dict:
         "gene_name": str(gene_info.get("description") or "Human Gene Locus"),
         "gene_type": str(gene_info.get("geneType") or "protein_coding"),
         "chromosome": str(gene_info.get("chromosome") or "chr1"),
-        "start": 0 if raw_start is None else int(raw_start),
-        "end": 0 if raw_end is None else int(raw_end),
+        "start": gtex_cli.parse_int(raw_start, "gene start", default=0),
+        "end": gtex_cli.parse_int(raw_end, "gene end", default=0),
         "strand": str(gene_info.get("strand") or "+"),
     }
 
@@ -284,7 +294,12 @@ def assemble_dashboard_payload(
     ]
 
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    host_theme = detect_host_system_theme() if system_theme is None else system_theme
+    if system_theme is None:
+        host_theme = detect_host_system_theme()
+    else:
+        if not isinstance(system_theme, str) or system_theme not in ("light", "dark"):
+            raise ValueError(f"system_theme must be 'light' or 'dark', got {system_theme!r}")
+        host_theme = system_theme
     tau_score = expr_metrics["tau_index"]
     lead_top = parsed_eqtls[0]["rs_id"] if parsed_eqtls else "None"
 
@@ -328,7 +343,7 @@ def assemble_dashboard_payload(
 
 
 DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
-<html lang="en" class="dark" data-theme="dark">
+<html lang="en" class="__SYSTEM_THEME__" data-theme="__SYSTEM_THEME__">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -725,6 +740,15 @@ DASHBOARD_HTML_TEMPLATE = """<!DOCTYPE html>
       border-color: var(--palette-teal);
     }
 
+    .theme-icon-btn:focus-visible,
+    .nav-tab-btn:focus-visible,
+    .ctrl-btn:focus-visible,
+    .ctrl-select:focus-visible,
+    .ctrl-input:focus-visible {
+      outline: 2px solid var(--palette-teal);
+      outline-offset: 2px;
+    }
+
     /* Uncluttered Viewport Surfaces */
     #physics-viewport,
     #structural-3d-canvas {
@@ -928,23 +952,23 @@ __JSON_ISLAND__
 
     <!-- VIEW NAVIGATION BAR -->
     <nav class="view-nav" aria-label="Dashboard Sections">
-      <div class="nav-tabs">
-        <button id="tab-btn-expression" type="button" class="nav-tab-btn tab-active" onclick="switchTab('expression')">
+      <div class="nav-tabs" role="tablist" aria-label="Dashboard Views">
+        <button id="tab-btn-expression" type="button" role="tab" aria-selected="true" aria-controls="tab-content-expression" class="nav-tab-btn tab-active" onclick="switchTab('expression')">
           Expression Atlas (54 Tissues)
         </button>
-        <button id="tab-btn-physics" type="button" class="nav-tab-btn" onclick="switchTab('physics')">
+        <button id="tab-btn-physics" type="button" role="tab" aria-selected="false" aria-controls="tab-content-physics" class="nav-tab-btn" onclick="switchTab('physics')">
           Interactive Relationship Node Map
         </button>
-        <button id="tab-btn-structural" type="button" class="nav-tab-btn" onclick="switchTab('structural')">
+        <button id="tab-btn-structural" type="button" role="tab" aria-selected="false" aria-controls="tab-content-structural" class="nav-tab-btn" onclick="switchTab('structural')">
           Structural Data Diagram (3D)
         </button>
-        <button id="tab-btn-organs" type="button" class="nav-tab-btn" onclick="switchTab('organs')">
+        <button id="tab-btn-organs" type="button" role="tab" aria-selected="false" aria-controls="tab-content-organs" class="nav-tab-btn" onclick="switchTab('organs')">
           Organ System Matrix &amp; Breakdown
         </button>
-        <button id="tab-btn-eqtls" type="button" class="nav-tab-btn" onclick="switchTab('eqtls')">
+        <button id="tab-btn-eqtls" type="button" role="tab" aria-selected="false" aria-controls="tab-content-eqtls" class="nav-tab-btn" onclick="switchTab('eqtls')">
           cis-eQTL Regulatory Landscape
         </button>
-        <button id="tab-btn-table" type="button" class="nav-tab-btn" onclick="switchTab('table')">
+        <button id="tab-btn-table" type="button" role="tab" aria-selected="false" aria-controls="tab-content-table" class="nav-tab-btn" onclick="switchTab('table')">
           Data Explorer &amp; Export
         </button>
       </div>
@@ -959,7 +983,7 @@ __JSON_ISLAND__
     </nav>
 
     <!-- TAB 1: 54-TISSUE QUANTITATIVE EXPRESSION ATLAS -->
-    <section id="tab-content-expression" class="bento-cell">
+    <section id="tab-content-expression" role="tabpanel" aria-labelledby="tab-btn-expression" class="bento-cell">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">54-Tissue Quantitative RNA Expression Profile</h2>
@@ -967,19 +991,19 @@ __JSON_ISLAND__
         </div>
         <div class="control-group">
           <span class="control-label">Scale:</span>
-          <button id="scale-linear" type="button" class="ctrl-btn ctrl-active" onclick="setScale('linear')">Linear TPM</button>
-          <button id="scale-log2" type="button" class="ctrl-btn" onclick="setScale('log2')">log2(TPM + 1)</button>
+          <button id="scale-linear" type="button" class="ctrl-btn ctrl-active" aria-pressed="true" onclick="setScale('linear')">Linear TPM</button>
+          <button id="scale-log2" type="button" class="ctrl-btn" aria-pressed="false" onclick="setScale('log2')">log2(TPM + 1)</button>
           <span class="control-label" style="margin-left: 0.5rem;">Sort:</span>
-          <button id="sort-val" type="button" class="ctrl-btn ctrl-active" onclick="setSort('value')">Expression Value</button>
-          <button id="sort-organ" type="button" class="ctrl-btn" onclick="setSort('organ')">Organ System</button>
-          <button id="sort-alpha" type="button" class="ctrl-btn" onclick="setSort('alpha')">Alphabetical</button>
+          <button id="sort-val" type="button" class="ctrl-btn ctrl-active" aria-pressed="true" onclick="setSort('value')">Expression Value</button>
+          <button id="sort-organ" type="button" class="ctrl-btn" aria-pressed="false" onclick="setSort('organ')">Organ System</button>
+          <button id="sort-alpha" type="button" class="ctrl-btn" aria-pressed="false" onclick="setSort('alpha')">Alphabetical</button>
         </div>
       </div>
       <div id="expression-chart-container" class="data-table-wrap"></div>
     </section>
 
     <!-- TAB 2: INTERACTIVE RELATIONSHIP NODE MAP -->
-    <section id="tab-content-physics" class="bento-cell hidden">
+    <section id="tab-content-physics" role="tabpanel" aria-labelledby="tab-btn-physics" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Interactive Relationship Node Map</h2>
@@ -990,7 +1014,7 @@ __JSON_ISLAND__
           <select id="physics-organ-filter" class="ctrl-select" onchange="filterPhysicsOrgan(this.value)">
             <option value="ALL">All 9 Organ Systems</option>
           </select>
-          <button id="physics-pause-btn" type="button" class="ctrl-btn" onclick="togglePhysicsSimulation()">Pause Physics</button>
+          <button id="physics-pause-btn" type="button" class="ctrl-btn" aria-pressed="false" onclick="togglePhysicsSimulation()">Pause Physics</button>
           <button id="physics-zoom-in-btn" type="button" class="ctrl-btn" onclick="zoomPhysicsViewport(1.2)">Zoom +</button>
           <button id="physics-zoom-out-btn" type="button" class="ctrl-btn" onclick="zoomPhysicsViewport(0.833)">Zoom -</button>
           <button id="physics-reset-btn" type="button" class="ctrl-btn ctrl-active" onclick="resetPhysicsNetwork()">Reset Network</button>
@@ -1003,7 +1027,7 @@ __JSON_ISLAND__
     </section>
 
     <!-- TAB 3: STRUCTURAL DATA DIAGRAM (3D GENOMIC & MOLECULAR LOCUS VIEW) -->
-    <section id="tab-content-structural" class="bento-cell hidden">
+    <section id="tab-content-structural" role="tabpanel" aria-labelledby="tab-btn-structural" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Structural Data Diagram</h2>
@@ -1011,7 +1035,7 @@ __JSON_ISLAND__
         </div>
         <div class="control-group">
           <span id="structural-renderer-badge" class="status-badge status-teal">RENDERER: INITIALIZING</span>
-          <button id="structural-rotate-btn" type="button" class="ctrl-btn ctrl-active" onclick="toggleStructuralAutoRotate()">Auto-Rotate: ON</button>
+          <button id="structural-rotate-btn" type="button" class="ctrl-btn ctrl-active" aria-pressed="true" onclick="toggleStructuralAutoRotate()">Auto-Rotate: ON</button>
           <button id="structural-mode-btn" type="button" class="ctrl-btn" onclick="toggleStructuralProjectionMode()">Switch Renderer</button>
           <button id="structural-zoom-in-btn" type="button" class="ctrl-btn" onclick="zoomStructural3D(1.18)">Zoom +</button>
           <button id="structural-zoom-out-btn" type="button" class="ctrl-btn" onclick="zoomStructural3D(0.85)">Zoom -</button>
@@ -1049,7 +1073,7 @@ __JSON_ISLAND__
     </section>
 
     <!-- TAB 4: ORGAN SYSTEM CONCENTRATION MATRIX & BREAKDOWN -->
-    <section id="tab-content-organs" class="bento-cell hidden">
+    <section id="tab-content-organs" role="tabpanel" aria-labelledby="tab-btn-organs" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Organ System Concentration Matrix &amp; Breakdown</h2>
@@ -1066,7 +1090,7 @@ __JSON_ISLAND__
     </section>
 
     <!-- TAB 5: cis-eQTL REGULATORY LANDSCAPE -->
-    <section id="tab-content-eqtls" class="bento-cell hidden">
+    <section id="tab-content-eqtls" role="tabpanel" aria-labelledby="tab-btn-eqtls" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">cis-eQTL Regulatory Association Map</h2>
@@ -1082,15 +1106,15 @@ __JSON_ISLAND__
     </section>
 
     <!-- TAB 6: DATA EXPLORER & EXPORT -->
-    <section id="tab-content-table" class="bento-cell hidden">
+    <section id="tab-content-table" role="tabpanel" aria-labelledby="tab-btn-table" class="bento-cell hidden">
       <div class="section-header-bar">
         <div>
           <h2 class="section-title">Tabular Data Explorer &amp; Export</h2>
           <p class="section-desc">Searchable empirical records formatted with tabular monospaced numerals and thin horizontal row dividers.</p>
         </div>
         <div class="control-group">
-          <input type="text" id="table-search" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="debouncedRenderTable()">
-          <select id="table-dataset-select" class="ctrl-select" onchange="renderTable()">
+          <input type="text" id="table-search" aria-label="Filter table rows" placeholder="Search tissue, rsID, variant, or organ..." class="ctrl-input" oninput="debouncedRenderTable()">
+          <select id="table-dataset-select" aria-label="Select table dataset" class="ctrl-select" onchange="renderTable()">
             <option value="expression">54 Tissue Expression Atlas</option>
             <option value="eqtls">cis-eQTL Associations</option>
           </select>
@@ -1414,9 +1438,11 @@ __JSON_ISLAND__
         if (btn && sec) {
           if (t === tabId) {
             btn.className = "nav-tab-btn tab-active";
+            btn.setAttribute("aria-selected", "true");
             sec.classList.remove("hidden");
           } else {
             btn.className = "nav-tab-btn";
+            btn.setAttribute("aria-selected", "false");
             sec.classList.add("hidden");
           }
         }
@@ -1445,8 +1471,14 @@ __JSON_ISLAND__
       currentScale = scale;
       const linBtn = document.getElementById("scale-linear");
       const logBtn = document.getElementById("scale-log2");
-      if (linBtn) linBtn.className = scale === "linear" ? "ctrl-btn ctrl-active" : "ctrl-btn";
-      if (logBtn) logBtn.className = scale === "log2" ? "ctrl-btn ctrl-active" : "ctrl-btn";
+      if (linBtn) {
+        linBtn.className = scale === "linear" ? "ctrl-btn ctrl-active" : "ctrl-btn";
+        linBtn.setAttribute("aria-pressed", scale === "linear" ? "true" : "false");
+      }
+      if (logBtn) {
+        logBtn.className = scale === "log2" ? "ctrl-btn ctrl-active" : "ctrl-btn";
+        logBtn.setAttribute("aria-pressed", scale === "log2" ? "true" : "false");
+      }
       renderExpressionChart();
     }
 
@@ -1456,6 +1488,7 @@ __JSON_ISLAND__
         const btn = document.getElementById("sort-" + (sm === "value" ? "val" : sm));
         if (btn) {
           btn.className = sm === sortMode ? "ctrl-btn ctrl-active" : "ctrl-btn";
+          btn.setAttribute("aria-pressed", sm === sortMode ? "true" : "false");
         }
       });
       renderExpressionChart();
@@ -1562,14 +1595,17 @@ __JSON_ISLAND__
     function populateOrganFilterDropdown() {
       const select = document.getElementById("physics-organ-filter");
       if (!select) return;
-      const currentVal = select.value || "ALL";
       const systems = gtexData.organ_systems || [];
-      let opts = '<option value="ALL">All ' + systems.length + ' Organ Systems</option>';
+      const currentVal = selectedOrganFilter || select.value || "ALL";
+      const hasCurrent = currentVal !== "ALL" && systems.some(os => os.name === currentVal);
+      selectedOrganFilter = hasCurrent ? currentVal : "ALL";
+      let opts = '<option value="ALL"' + (selectedOrganFilter === "ALL" ? ' selected' : '') + '>All ' + systems.length + ' Organ Systems</option>';
       systems.forEach(os => {
-        const selAttr = os.name === currentVal ? ' selected' : '';
+        const selAttr = os.name === selectedOrganFilter ? ' selected' : '';
         opts += '<option value="' + escapeHtml(os.name) + '"' + selAttr + '>' + escapeHtml(os.name) + ' (' + escapeHtml(os.tissue_count) + ')</option>';
       });
       select.innerHTML = opts;
+      select.value = selectedOrganFilter;
     }
 
     function initPhysicsNetwork() {
@@ -1663,10 +1699,11 @@ __JSON_ISLAND__
         physicsNodes.push(node);
 
         if (hub) {
+          const totalSites = Math.max(54, (gtexData.expression || []).length);
           physicsEdges.push({
             source: node,
             target: hub,
-            length: 58 + (54 - t.rank) * 0.45,
+            length: Math.max(36, 58 + (totalSites - t.rank) * 0.45),
             stiffness: 0.045,
             color: semColor,
             rgb: hexToRgb(semColor)
@@ -1700,6 +1737,7 @@ __JSON_ISLAND__
       const btn = document.getElementById("physics-pause-btn");
       if (btn) {
         btn.textContent = physicsRunning ? "Pause Physics" : "Resume Physics";
+        btn.setAttribute("aria-pressed", physicsRunning ? "false" : "true");
       }
       if (physicsRunning) {
         physicsLoop();
@@ -1713,12 +1751,20 @@ __JSON_ISLAND__
       physicsZoom = 1.0;
       physicsPanX = 0.0;
       physicsPanY = 0.0;
+      draggedNode = null;
+      hoveredNode = null;
+      isPanningViewport = false;
       lastHoveredPhysicsNode = null;
+      const tooltip = document.getElementById("physics-tooltip");
+      if (tooltip) tooltip.classList.add("hidden");
       setupPhysicsNodes();
       if (!physicsRunning) {
         physicsRunning = true;
         const btn = document.getElementById("physics-pause-btn");
-        if (btn) btn.textContent = "Pause Physics";
+        if (btn) {
+          btn.textContent = "Pause Physics";
+          btn.setAttribute("aria-pressed", "false");
+        }
       }
       if (!physicsAnimId && currentTab === "physics") {
         physicsLoop();
@@ -2014,6 +2060,7 @@ __JSON_ISLAND__
         draggedNode.y = pos.y;
         draggedNode.vx = 0;
         draggedNode.vy = 0;
+        if (!physicsRunning) drawPhysics();
         evt.preventDefault();
       }
     }
@@ -2407,9 +2454,13 @@ __JSON_ISLAND__
       if (btn) {
         btn.textContent = structuralAutoRotate ? "Auto-Rotate: ON" : "Auto-Rotate: OFF";
         btn.className = structuralAutoRotate ? "ctrl-btn ctrl-active" : "ctrl-btn";
+        btn.setAttribute("aria-pressed", structuralAutoRotate ? "true" : "false");
       }
       if (structuralAutoRotate && !structuralAnimId && currentTab === "structural") {
         structuralLoop();
+      } else if (!structuralAutoRotate && structuralAnimId) {
+        cancelAnimationFrame(structuralAnimId);
+        structuralAnimId = null;
       }
     }
 
@@ -2585,8 +2636,9 @@ __JSON_ISLAND__
         const dx = p.sx - mx;
         const dy = p.sy - my;
         if (dx * dx + dy * dy <= (p.r + 5) * (p.r + 5)) {
-          hit = p;
-          break;
+          if (!hit || p.z < hit.z) {
+            hit = p;
+          }
         }
       }
 
@@ -2908,7 +2960,7 @@ __JSON_ISLAND__
 
     function csvCell(v) {
       let s = String(v ?? "");
-      if (/^[=+\\-@\\t\\r]/.test(s) && !/^-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?$/.test(s)) {
+      if ((/^[\\s]*[=+\\-@]/.test(s) || /^[\\t\\r]/.test(s)) && !/^-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?$/.test(s)) {
         s = "'" + s;
       }
       return '"' + s.replace(/"/g, '""') + '"';
@@ -2935,8 +2987,11 @@ __JSON_ISLAND__
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
+        const safeSymbol = String((gtexData.metadata && gtexData.metadata.gene_symbol) || "gene")
+          .replace(/[^A-Za-z0-9._-]+/g, "_")
+          .replace(/^_+|_+$/g, "") || "gene";
         link.setAttribute("href", url);
-        link.setAttribute("download", "gtex_" + ((gtexData.metadata && gtexData.metadata.gene_symbol) || "gene") + "_" + dataset + ".csv");
+        link.setAttribute("download", "gtex_" + safeSymbol + "_" + dataset + ".csv");
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -2977,15 +3032,22 @@ __JSON_ISLAND__
       if (topTissueEl && metrics.top_tissue !== undefined && metrics.top_tissue !== null) {
         topTissueEl.setAttribute("title", String(metrics.top_tissue));
       }
-      setText("kpi-top-tissue-sub", "Peak: " + metrics.max_tpm + " TPM");
+      if (metrics.max_tpm !== undefined && metrics.max_tpm !== null) {
+        setText("kpi-top-tissue-sub", "Peak: " + metrics.max_tpm + " TPM");
+      }
       setText("kpi-max-tpm", metrics.max_tpm);
-      if (metrics.dynamic_ratio !== undefined) {
+      if (metrics.dynamic_ratio !== undefined && metrics.dynamic_ratio !== null) {
         setText("kpi-dynamic-ratio", "Dynamic Ratio: " + metrics.dynamic_ratio + "x");
       }
       setText("kpi-tau-index", metrics.tau_index);
-      setText("kpi-active-tissues", metrics.active_tissue_count + " / " + metrics.total_tissues);
+      if (
+        metrics.active_tissue_count !== undefined && metrics.active_tissue_count !== null &&
+        metrics.total_tissues !== undefined && metrics.total_tissues !== null
+      ) {
+        setText("kpi-active-tissues", metrics.active_tissue_count + " / " + metrics.total_tissues);
+      }
       setText("kpi-total-eqtls", metrics.total_eqtls);
-      if (metrics.top_lead_variant !== undefined) {
+      if (metrics.top_lead_variant !== undefined && metrics.top_lead_variant !== null) {
         setText("kpi-lead-variant", "Top Lead: " + metrics.top_lead_variant);
       }
 
@@ -2996,19 +3058,51 @@ __JSON_ISLAND__
     }
 
     function syncPhysicsNodeMetrics() {
-      if (!physicsInitialized || physicsNodes.length === 0) return;
-      const exprById = {};
+      populateOrganFilterDropdown();
+      if (!physicsInitialized) return;
       const expression = gtexData.expression || [];
+      const organSystems = gtexData.organ_systems || [];
+      const exprById = {};
       expression.forEach(t => { exprById["tissue_" + t.tissue_id] = t; });
+      const organById = {};
+      organSystems.forEach(os => { organById["hub_" + os.name] = os; });
+
+      const existingTissueCount = physicsNodes.filter(n => n.type === "tissue").length;
+      const existingHubCount = physicsNodes.filter(n => n.type === "hub").length;
+      const sameTopology =
+        existingTissueCount === expression.length &&
+        existingHubCount === organSystems.length &&
+        physicsNodes.every(n => (n.type === "tissue" ? Boolean(exprById[n.id]) : Boolean(organById[n.id])));
+
+      if (!sameTopology) {
+        draggedNode = null;
+        hoveredNode = null;
+        lastHoveredPhysicsNode = null;
+        const tooltip = document.getElementById("physics-tooltip");
+        if (tooltip) tooltip.classList.add("hidden");
+        setupPhysicsNodes();
+        wakePhysicsLoop();
+        return;
+      }
+
       const maxTpm = Math.max(...expression.map(t => t.median_tpm), 1.0);
+      const maxOrganTpm = Math.max(...organSystems.map(o => o.median_tpm), 1.0);
       physicsNodes.forEach(n => {
         if (n.type === "tissue" && exprById[n.id]) {
           const t = exprById[n.id];
+          n.name = t.tissue_name;
+          n.organ_system = t.organ_system;
           n.median_tpm = t.median_tpm;
           n.log2_tpm = t.log2_tpm;
           n.rank = t.rank;
           n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
           n.color = semanticColorForTissue(t, maxTpm);
+        } else if (n.type === "hub" && organById[n.id]) {
+          const os = organById[n.id];
+          n.median_tpm = os.median_tpm;
+          n.tissue_count = os.tissue_count;
+          n.radius = 19 + Math.min(14, os.median_tpm * 0.35);
+          n.color = semanticColorForOrganRatio(os.median_tpm / maxOrganTpm);
         }
       });
       physicsEdges.forEach(e => {
@@ -3070,6 +3164,11 @@ __JSON_ISLAND__
         });
         source.addEventListener("error", () => {
           source.close();
+          const badge = document.getElementById("header-sse-badge");
+          if (badge) {
+            badge.textContent = "MODE: STANDALONE_READY";
+            badge.className = "status-badge status-nominal";
+          }
         });
       } catch (e) {}
     }
@@ -3128,6 +3227,10 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
     gene_symbol = meta["gene_symbol"]
     page_title = title or f"GTEx Expression & eQTL Atlas - {gene_symbol}"
 
+    system_theme = payload.get("system_theme", "dark")
+    if system_theme not in ("light", "dark"):
+        raise ValueError(f"system_theme must be 'light' or 'dark', got {system_theme!r}")
+
     escaped_fields = {
         "__PAGE_TITLE__": page_title,
         "__GENE_SYMBOL__": gene_symbol,
@@ -3140,7 +3243,7 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
         "__DATASET__": meta["dataset"],
         "__GENCODE_VER__": meta["gencode_version"],
         "__GENERATED_AT__": meta["generated_at"],
-        "__SYSTEM_THEME__": payload.get("system_theme", "dark"),
+        "__SYSTEM_THEME__": system_theme,
         "__TOP_TISSUE__": metrics["top_tissue"],
         "__MAX_TPM__": str(metrics["max_tpm"]),
         "__DYNAMIC_RATIO__": str(metrics.get("dynamic_ratio", 0.0)),
@@ -3160,11 +3263,13 @@ def generate_dashboard_html(payload: dict, title: str | None = None) -> str:
 
 
 def _load_json_arg(path_str: str, flag_name: str):
-    path = pathlib.Path(path_str).expanduser()
+    path = gtex_cli.validate_path_arg(path_str, flag_name)
+    if path.is_dir():
+        raise IsADirectoryError(f"{flag_name} must be a file, not a directory: {path}")
     try:
         with open(path, "r", encoding="utf-8-sig") as f:
             return json.load(f)
-    except (FileNotFoundError, IsADirectoryError) as exc:
+    except FileNotFoundError as exc:
         raise FileNotFoundError(f"{flag_name} file not found: {path}") from exc
 
 
@@ -3202,9 +3307,8 @@ def main():
 
         html_content = generate_dashboard_html(payload, title=args.title)
 
-        out_path = pathlib.Path(args.output).expanduser()
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(html_content, encoding="utf-8")
+        out_path = gtex_cli.validate_path_arg(args.output, "--output")
+        gtex_cli.write_text_atomic(out_path, html_content)
         logger.info("Successfully compiled standalone dashboard to %s", out_path)
 
     except Exception as e:

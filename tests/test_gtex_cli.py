@@ -228,6 +228,68 @@ class TestGTExCLI(unittest.TestCase):
         with self.assertRaises(ValueError):
             gtex_cli.write_output({"bad": float("nan")}, None)
 
+    def test_gencode_id_region_numeric_and_empty_output_boundaries(self):
+        # Empty/whitespace/non-str gencode_id fails closed across all gene endpoints
+        for bad_id in ("", "   ", None, 123):
+            with self.assertRaises(ValueError):
+                gtex_cli.get_median_expression(bad_id, mock=True)  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                gtex_cli.get_top_expressed_tissues(bad_id, mock=True)  # type: ignore[arg-type]
+            with self.assertRaises(ValueError):
+                gtex_cli.get_gene_eqtls(bad_id, mock=True)  # type: ignore[arg-type]
+
+        # Non-integer coordinates raise RegionValidationError (not TypeError)
+        for bad_start, bad_end in ((1.5, 100), (None, 100), ("10", 100), (True, 100)):
+            with self.assertRaises(gtex_cli.RegionValidationError):
+                gtex_cli.validate_genomic_region("chr17", bad_start, bad_end)  # type: ignore[arg-type]
+
+        # Non-numeric containers raise clean ValueError
+        with self.assertRaises(ValueError):
+            gtex_cli.parse_finite_float([], "median")
+        for bad_int in (True, float("inf"), float("nan"), 1.5, "abc", []):
+            with self.assertRaises(ValueError):
+                gtex_cli.parse_int(bad_int, "count")
+
+        # Explicit empty output path fails closed rather than printing to stdout
+        for bad_out in ("", "   "):
+            with self.assertRaises(ValueError):
+                gtex_cli.write_output({"ok": True}, bad_out)
+
+    def test_pagination_cap_warning_and_inconsistent_dict_page_rejected(self):
+        client = gtex_cli.GTExClient(qps=100.0)
+
+        class _FakeResp:
+            def __init__(self, payload_bytes: bytes):
+                self._bytes = payload_bytes
+
+            def read(self):
+                return self._bytes
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        # Non-finite numberOfPages raises ValueError
+        with self.assertRaises(ValueError):
+            gtex_cli._parse_num_pages({"numberOfPages": float("inf")})
+
+        # Excessive numberOfPages logs a truncation warning and caps cleanly
+        with self.assertLogs("gtex_cli", level="WARNING") as cm:
+            capped = gtex_cli._parse_num_pages({"numberOfPages": gtex_cli.MAX_PAGINATION_PAGES + 50})
+        self.assertEqual(capped, gtex_cli.MAX_PAGINATION_PAGES)
+        self.assertTrue(any("capping pagination" in msg for msg in cm.output))
+
+        # Page 1 returning dict after page 0 list raises ValueError instead of discarding page 0
+        pages = iter([
+            _FakeResp(b'{"data": [{"id": 1}], "paging_info": {"numberOfPages": 2}}'),
+            _FakeResp(b'{"data": {"unexpected": true}}'),
+        ])
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **kw: next(pages)):
+            with self.assertRaises(ValueError):
+                client.get("reference/gene", {"geneId": "TNF"})
+
 
 if __name__ == "__main__":
     unittest.main()

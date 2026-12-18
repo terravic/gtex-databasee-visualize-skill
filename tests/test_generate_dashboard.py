@@ -897,6 +897,191 @@ console.log("COMMITTED_DASHBOARD_HARDENED");
                     self.assertEqual(res.returncode, 0, f"Hardening check failed for {dash_path}:\n{res.stderr}")
                     self.assertIn("COMMITTED_DASHBOARD_HARDENED", res.stdout)
 
+    def test_invalid_system_theme_gene_coords_and_directory_json_arg_fail_closed(self):
+        with self.assertRaises(ValueError):
+            generate_dashboard.assemble_dashboard_payload(
+                self.gene_data, self.expr_data, ontology=self.ontology, system_theme="neon"
+            )
+        bad_gene = {"data": [{"geneSymbol": "TNF", "gencodeId": "ENSG1.1", "start": True, "end": 100}]}
+        with self.assertRaises(ValueError):
+            generate_dashboard.assemble_dashboard_payload(bad_gene, self.expr_data, ontology=self.ontology)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with self.assertRaises(ValueError):
+                generate_dashboard._load_json_arg("   ", "--gene_json")
+            with self.assertRaises(IsADirectoryError):
+                generate_dashboard._load_json_arg(tmpdir, "--gene_json")
+
+    def test_ui_state_aria_sse_error_frontmost_3d_hover_and_windows_csv_filename(self):
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("Node.js not available for interactive DOM execution")
+
+        # Verify ARIA attributes exist in generated HTML
+        self.assertIn('role="tablist"', self.html)
+        self.assertIn('role="tab"', self.html)
+        self.assertIn('role="tabpanel"', self.html)
+        self.assertIn('aria-label="Filter table rows"', self.html)
+        self.assertIn('aria-label="Select table dataset"', self.html)
+
+        probe_js = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[2], "utf8");
+const jsonMatch = html.match(/<script id="gtex-dashboard-data" type="application\/json">\s*([\s\S]*?)\s*<\/script>/);
+const scriptMatches = [...html.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)];
+const appJs = scriptMatches[scriptMatches.length - 1][1];
+
+const elements = {};
+const createdLinks = [];
+function makeClassList(initial = []) {
+  const set = new Set(initial);
+  return {
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    contains: (c) => set.has(c)
+  };
+}
+function mk(id) {
+  elements[id] = {
+    id, textContent: "", innerHTML: "", value: "", className: "", style: {}, width: 820, height: 480,
+    attrs: {}, children: [], classList: makeClassList(),
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return this.attrs[k] || null; },
+    addEventListener() {},
+    appendChild(c) { this.children.push(c); this.innerHTML += (c.innerHTML || ""); },
+    removeChild() {}, click() {},
+    getBoundingClientRect() { return { left: 0, top: 0, width: 820, height: 480 }; },
+    getContext() { return null; }
+  };
+  return elements[id];
+}
+const idRe = /id="([^"]+)"/g;
+let m;
+while ((m = idRe.exec(html)) !== null) mk(m[1]);
+mk("body");
+elements["gtex-dashboard-data"].textContent = jsonMatch[1];
+elements["table-dataset-select"].value = "expression";
+elements["physics-organ-filter"].value = "ALL";
+
+const sseHandlers = {};
+let sseClosed = false;
+global.EventSource = function(url) {
+  return {
+    addEventListener(ev, fn) { sseHandlers[ev] = fn; },
+    close() { sseClosed = true; }
+  };
+};
+global.Blob = function(parts, opts) { this.parts = parts; this.opts = opts; };
+global.URL = { createObjectURL() { return "blob:1"; }, revokeObjectURL() {} };
+global.window = { scrollX: 0, scrollY: 0, location: { protocol: "https:" }, addEventListener() {}, scrollTo() {} };
+global.localStorage = { getItem() { return null; }, setItem() {} };
+global.requestAnimationFrame = () => 1;
+global.cancelAnimationFrame = () => {};
+const docRoot = {
+  classList: makeClassList(["dark"]),
+  attrs: { "data-theme": "dark", "data-sse-url": "/events" },
+  setAttribute(k, v) { this.attrs[k] = String(v); },
+  getAttribute(k) { return this.attrs[k] || null; }
+};
+global.document = {
+  documentElement: docRoot,
+  body: elements["body"],
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) {
+    const el = mk("c_" + tag + "_" + Math.random());
+    if (tag === "a") createdLinks.push(el);
+    return el;
+  }
+};
+
+const api = new Function(appJs + `
+  return {
+    switchTab, filterPhysicsOrgan, updateDashboardData, exportCSV, handleStructuralHover,
+    getState: () => ({
+      selectedOrganFilter,
+      physicsNodes,
+      structuralProjectedPoints,
+      lastHoveredStructuralNode
+    }),
+    setProjected: (pts) => { structuralProjectedPoints = pts; }
+  };
+`)();
+
+// 1. SSE open -> connected badge, SSE error -> closes & reverts badge to STANDALONE_READY
+sseHandlers.open();
+if (elements["header-sse-badge"].textContent !== "MODE: LIVE_SSE_CONNECTED") {
+  throw new Error("SSE open did not set connected badge");
+}
+sseHandlers.error();
+if (!sseClosed || elements["header-sse-badge"].textContent !== "MODE: STANDALONE_READY") {
+  throw new Error("SSE error did not close source and revert badge");
+}
+
+// 2. Tab aria-selected updates cleanly
+api.switchTab("physics");
+if (elements["tab-btn-physics"].getAttribute("aria-selected") !== "true" ||
+    elements["tab-btn-expression"].getAttribute("aria-selected") !== "false") {
+  throw new Error("switchTab did not update aria-selected");
+}
+
+// 3. updateDashboardData rebuilds physics topology when tissues/organs change & resets stale filter
+api.filterPhysicsOrgan("Hemic / Immune");
+api.updateDashboardData({
+  metadata: { gene_symbol: "chr17:7000000-7100000" },
+  metrics: { max_tpm: undefined, active_tissue_count: undefined, total_tissues: undefined },
+  expression: [{ tissue_id: "Liver", tissue_name: " =CMD(1)", organ_system: "Digestive / Gastrointestinal", median_tpm: 12.0, log2_tpm: 3.7, rank: 1 }],
+  organ_systems: [{ name: "Digestive / Gastrointestinal", median_tpm: 12.0, max_tpm: 12.0, tissue_count: 1, tissues: ["Liver"] }]
+});
+const stAfter = api.getState();
+if (stAfter.selectedOrganFilter !== "ALL") {
+  throw new Error("Stale selectedOrganFilter was not reset to ALL: " + stAfter.selectedOrganFilter);
+}
+if (stAfter.physicsNodes.length !== 2) {
+  throw new Error("Physics topology did not rebuild for updated organ/tissue set: " + stAfter.physicsNodes.length);
+}
+if (elements["kpi-top-tissue-sub"].textContent.includes("undefined") ||
+    elements["kpi-active-tissues"].textContent.includes("undefined")) {
+  throw new Error("Partial metrics update rendered literal undefined");
+}
+
+// 4. CSV download filename strips Windows-illegal ':' and neutralizes leading-whitespace formula
+const csv = api.exportCSV();
+if (!csv.includes("\"' =CMD(1)\"")) {
+  throw new Error("Leading-whitespace formula cell not neutralized: " + csv);
+}
+const dlName = createdLinks[createdLinks.length - 1].getAttribute("download");
+if (dlName.includes(":")) {
+  throw new Error("Download filename contains Windows-illegal colon: " + dlName);
+}
+
+// 5. 3D hover selects frontmost (smallest z) overlapping node, not insertion-order back node
+api.switchTab("structural");
+api.setProjected([
+  { sx: 100, sy: 100, z: 50, r: 8, node: { id: "back", label: "Back Backbone", detail: "back", color: "#0D9488" } },
+  { sx: 100, sy: 100, z: -20, r: 8, node: { id: "front", label: "Front Lead eQTL", detail: "front", color: "#059669" } }
+]);
+api.handleStructuralHover({ clientX: 100, clientY: 100 });
+if (!api.getState().lastHoveredStructuralNode || api.getState().lastHoveredStructuralNode.id !== "front") {
+  throw new Error("handleStructuralHover picked back node instead of frontmost z node");
+}
+
+console.log("P1_P2_UI_CHECKS_PASSED");
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html_file = pathlib.Path(tmpdir) / "dash.html"
+            js_file = pathlib.Path(tmpdir) / "probe.js"
+            html_file.write_text(self.html, encoding="utf-8")
+            js_file.write_text(probe_js, encoding="utf-8")
+            res = subprocess.run(
+                [node_bin, str(js_file), str(html_file)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, f"UI P1/P2 probe failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}")
+            self.assertIn("P1_P2_UI_CHECKS_PASSED", res.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

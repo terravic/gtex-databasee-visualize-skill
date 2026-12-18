@@ -20,9 +20,11 @@ import hashlib
 import json
 import logging
 import math
+import os
 import pathlib
 import re
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -127,10 +129,68 @@ def parse_finite_float(
     """Parse a finite float from untrusted input, rejecting booleans and out-of-range values."""
     if isinstance(raw, bool):
         raise ValueError(f"Invalid {label}: {raw!r}")
-    val = default if raw is None else float(raw)
+    if raw is None:
+        val = default
+    else:
+        try:
+            val = float(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid {label}: {raw!r}") from exc
     if not math.isfinite(val) or (min_value is not None and val < min_value):
         raise ValueError(f"Invalid {label}: {raw!r}")
     return val
+
+
+def parse_int(raw, label: str, *, default: int = 0) -> int:
+    """Parse an integer from untrusted input, rejecting booleans and non-finite/non-integral values."""
+    if isinstance(raw, bool):
+        raise ValueError(f"Invalid {label}: {raw!r}")
+    if raw is None:
+        return default
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, float):
+        if not math.isfinite(raw) or not raw.is_integer():
+            raise ValueError(f"Invalid {label}: {raw!r}")
+        return int(raw)
+    if isinstance(raw, str):
+        text = raw.strip()
+        try:
+            return int(text)
+        except ValueError as exc:
+            raise ValueError(f"Invalid {label}: {raw!r}") from exc
+    raise ValueError(f"Invalid {label}: {raw!r}")
+
+
+def validate_gencode_id(gencode_id: str) -> str:
+    """Validate and strip a non-empty GENCODE identifier."""
+    if not isinstance(gencode_id, str) or not gencode_id.strip():
+        raise ValueError("GENCODE ID cannot be empty.")
+    return gencode_id.strip()
+
+
+def validate_path_arg(raw_path: str, label: str) -> pathlib.Path:
+    """Validate an explicit non-empty filesystem path argument."""
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise ValueError(f"{label} cannot be empty.")
+    return pathlib.Path(raw_path.strip()).expanduser()
+
+
+def write_text_atomic(path: pathlib.Path, content: str) -> None:
+    """Atomically write UTF-8 text via a same-directory temp file and os.replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = pathlib.Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        os.replace(tmp_path, path)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def parse_tissue_csv(raw: str | None) -> list[str] | None:
@@ -185,9 +245,16 @@ def normalize_chromosome(chromosome: str) -> str:
 def validate_genomic_region(chromosome: str, start: int, end: int) -> tuple[str, int, int]:
     """Validate and normalize a chromosomal interval against GTEx 8 Mb span constraints."""
     norm_chrom = normalize_chromosome(chromosome)
-    if isinstance(start, bool) or isinstance(end, bool) or start < 0 or start >= end:
+    if (
+        isinstance(start, bool)
+        or isinstance(end, bool)
+        or not isinstance(start, int)
+        or not isinstance(end, int)
+        or start < 0
+        or start >= end
+    ):
         raise RegionValidationError(
-            f"Invalid genomic interval: start ({start}) must be >= 0 and < end ({end})."
+            f"Invalid genomic interval: start ({start}) must be an integer >= 0 and < end ({end})."
         )
     if end - start > MAX_REGION_SPAN_BP:
         raise RegionValidationError(
@@ -200,12 +267,14 @@ def _parse_num_pages(paging_info) -> int:
     """Extract a bounded page count from GTEx paging_info."""
     if not isinstance(paging_info, dict):
         return 1
-    raw_pages = paging_info.get("numberOfPages", 1)
-    if raw_pages is None:
-        return 1
-    if isinstance(raw_pages, bool):
-        raise ValueError(f"Invalid GTEx API paging_info.numberOfPages: {raw_pages!r}")
-    return max(1, min(int(raw_pages), MAX_PAGINATION_PAGES))
+    pages = parse_int(paging_info.get("numberOfPages", 1), "GTEx API paging_info.numberOfPages", default=1)
+    if pages > MAX_PAGINATION_PAGES:
+        logger.warning(
+            "GTEx API reported %d pages; capping pagination at %d pages.",
+            pages,
+            MAX_PAGINATION_PAGES,
+        )
+    return max(1, min(pages, MAX_PAGINATION_PAGES))
 
 
 class GTExClient:
@@ -265,7 +334,7 @@ class GTExClient:
             data = payload.get("data", [])
             if isinstance(data, list):
                 all_records.extend(data)
-            elif isinstance(data, dict):
+            elif isinstance(data, dict) and page == 0:
                 return payload
             elif data is not None:
                 raise ValueError(f"Unexpected GTEx API 'data' field type: {type(data).__name__}")
@@ -337,6 +406,7 @@ def get_median_expression(
     ontology: dict | None = None,
 ) -> dict:
     """Fetch median expression across tissues for a versioned GENCODE ID."""
+    clean_gencode_id = validate_gencode_id(gencode_id)
     canonical_tissues = _resolve_optional_tissues(tissues, ontology)
 
     if mock:
@@ -347,7 +417,7 @@ def get_median_expression(
             return {"data": records, "requested_tissues": canonical_tissues}
         return {"data": records}
 
-    params = {"gencodeId": gencode_id, "datasetId": DEFAULT_DATASET}
+    params = {"gencodeId": clean_gencode_id, "datasetId": DEFAULT_DATASET}
     if canonical_tissues is not None:
         params["tissueSiteDetailId"] = canonical_tissues
     result = _DEFAULT_CLIENT.get("expression/medianGeneExpression", params)
@@ -358,9 +428,10 @@ def get_median_expression(
 
 def get_top_expressed_tissues(gencode_id: str, n: int = 5, mock: bool = False) -> dict:
     """Return top N tissues ranked by median expression."""
+    clean_gencode_id = validate_gencode_id(gencode_id)
     if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
         raise ValueError(f"n must be a positive integer, got {n!r}")
-    res = get_median_expression(gencode_id, mock=mock)
+    res = get_median_expression(clean_gencode_id, mock=mock)
     records = res.get("data", [])
 
     def _median_key(rec: dict) -> float:
@@ -379,6 +450,7 @@ def get_gene_eqtls(
     ontology: dict | None = None,
 ) -> dict:
     """Retrieve significant cis-eQTLs for a gene across tissues."""
+    clean_gencode_id = validate_gencode_id(gencode_id)
     canonical_tissues = _resolve_optional_tissues(tissues, ontology)
 
     if mock:
@@ -388,7 +460,7 @@ def get_gene_eqtls(
             records = [r for r in records if r.get("tissueSiteDetailId") in allowed]
         return {"data": records}
 
-    params = {"gencodeId": gencode_id, "datasetId": DEFAULT_DATASET}
+    params = {"gencodeId": clean_gencode_id, "datasetId": DEFAULT_DATASET}
     if canonical_tissues is not None:
         params["tissueSiteDetailId"] = canonical_tissues
     return _DEFAULT_CLIENT.get("association/singleTissueEqtl", params)
@@ -449,10 +521,9 @@ def get_eqtls_in_region(
 def write_output(data: dict, output_path: str | None) -> None:
     """Format and write JSON output to file or stdout."""
     formatted = json.dumps(data, indent=2, allow_nan=False)
-    if output_path:
-        out_file = pathlib.Path(output_path).expanduser()
-        out_file.parent.mkdir(parents=True, exist_ok=True)
-        out_file.write_text(formatted, encoding="utf-8")
+    if output_path is not None:
+        out_file = validate_path_arg(output_path, "--output")
+        write_text_atomic(out_file, formatted)
         logger.info("Results written to %s", out_file)
     else:
         print(formatted)

@@ -49,7 +49,7 @@ def parse_region_string(region_str: str) -> tuple[str, int, int]:
 
 
 def _write_json(path: pathlib.Path, payload: dict) -> None:
-    path.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
+    gtex_cli.write_text_atomic(path, json.dumps(payload, indent=2, allow_nan=False))
 
 
 def _resolve_target(
@@ -58,33 +58,33 @@ def _resolve_target(
     parsed_region: tuple[str, int, int] | None,
     mock: bool,
 ) -> tuple[dict, dict, str, str]:
-    if gene:
+    if gene is not None:
         logger.info("Resolving gene symbol: %s", gene)
         gene_resp = gtex_cli.resolve_gencode_id(gene, mock=mock)
-        records = gene_resp.get("data", [])
-        if not records:
+        records = gene_resp.get("data", []) if isinstance(gene_resp, dict) else []
+        if not isinstance(records, list) or not records:
             raise ValueError(f"Could not resolve gene symbol: {gene}")
         gene_record = records[0]
-        return (
-            gene_resp,
-            gene_record,
-            gene_record.get("geneSymbol", gene),
-            gene_record.get("gencodeId"),
-        )
+        if not isinstance(gene_record, dict):
+            raise ValueError(f"Expected dict gene record for {gene}, got {type(gene_record).__name__}")
+        resolved_gencode = gtex_cli.validate_gencode_id(gene_record.get("gencodeId"))
+        resolved_symbol = str(gene_record.get("geneSymbol") or gene.strip())
+        return gene_resp, gene_record, resolved_symbol, resolved_gencode
 
-    if gencode_id:
-        logger.info("Using provided GENCODE ID: %s", gencode_id)
+    if gencode_id is not None:
+        clean_id = gtex_cli.validate_gencode_id(gencode_id)
+        logger.info("Using provided GENCODE ID: %s", clean_id)
         gene_record = {
-            "geneSymbol": gencode_id.split(".")[0],
-            "gencodeId": gencode_id,
-            "description": f"Gene identifier {gencode_id}",
+            "geneSymbol": clean_id.split(".")[0],
+            "gencodeId": clean_id,
+            "description": f"Gene identifier {clean_id}",
             "geneType": "protein_coding",
             "chromosome": "chr1",
             "start": 1,
             "end": 1000,
             "strand": "+",
         }
-        return {"data": [gene_record]}, gene_record, gene_record["geneSymbol"], gencode_id
+        return {"data": [gene_record]}, gene_record, gene_record["geneSymbol"], clean_id
 
     if parsed_region is not None:
         chrom, start, end = parsed_region
@@ -168,6 +168,19 @@ def run_pipeline(
     if isinstance(top_n, bool) or not isinstance(top_n, int) or top_n <= 0:
         raise ValueError(f"top_n must be a positive integer, got {top_n!r}")
 
+    provided_targets = [
+        name for name, val in (("gene", gene), ("gencode_id", gencode_id), ("region", region))
+        if val is not None
+    ]
+    if not provided_targets:
+        raise ValueError("Must specify at least one target: --gene, --gencode_id, or --region.")
+    if len(provided_targets) > 1:
+        raise ValueError(
+            f"Targets are mutually exclusive; specify only one of --gene, --gencode_id, or --region (got {provided_targets})."
+        )
+
+    out_path = gtex_cli.validate_path_arg(output_dir, "--output_dir").resolve()
+
     ws_root = gtex_cli.find_workspace_root()
     gtex_cli.check_and_enforce_license_guard(ws_root)
 
@@ -176,12 +189,10 @@ def run_pipeline(
     tissue_list = gtex_cli.normalize_tissue_list(raw_tissues, ontology) if raw_tissues is not None else None
     parsed_region = parse_region_string(region) if region is not None else None
 
-    out_path = pathlib.Path(output_dir).expanduser().resolve()
-    out_path.mkdir(parents=True, exist_ok=True)
-
     gene_resp, gene_record, resolved_gene_symbol, resolved_gencode_id = _resolve_target(
         gene, gencode_id, parsed_region, mock
     )
+    out_path.mkdir(parents=True, exist_ok=True)
     _write_json(out_path / "gene_resolution.json", gene_resp)
 
     if parsed_region is not None:
@@ -225,7 +236,7 @@ def run_pipeline(
         combined_eqtls,
         ontology,
         default_chrom=str(gene_record.get("chromosome") or "chr1"),
-        default_start=int(gene_record.get("start") or 0),
+        default_start=gtex_cli.parse_int(gene_record.get("start"), "gene start", default=0),
     )
     _write_json(out_path / "processed_eqtls.json", processed_eqtls)
 
@@ -243,7 +254,7 @@ def run_pipeline(
         dashboard_payload,
         title=f"GTEx Expression & eQTL Atlas - {resolved_gene_symbol}",
     )
-    dashboard_file.write_text(dashboard_html, encoding="utf-8")
+    gtex_cli.write_text_atomic(dashboard_file, dashboard_html)
     try:
         display_dash_path = "./" + dashboard_file.relative_to(ws_root).as_posix()
     except ValueError:
@@ -251,10 +262,9 @@ def run_pipeline(
     logger.info("Interactive web dashboard written to %s", display_dash_path)
 
     if mirror_root:
-        try:
-            (ws_root / "dashboard.html").write_text(dashboard_html, encoding="utf-8")
-        except OSError as e:
-            logger.warning("Could not mirror dashboard.html to workspace root: %s", e)
+        root_dashboard = (ws_root / "dashboard.html").resolve()
+        if dashboard_file != root_dashboard:
+            gtex_cli.write_text_atomic(root_dashboard, dashboard_html)
 
     top_tissues = enriched_expr["expression"][:top_n]
     metrics = enriched_expr["metrics"]

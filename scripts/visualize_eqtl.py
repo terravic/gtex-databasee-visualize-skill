@@ -80,9 +80,7 @@ def calculate_neg_log10(p_val: float) -> float:
 def _parse_tss_distance(raw_tss, pos_v: int, default_start: int) -> int:
     if raw_tss is None:
         return int(pos_v - default_start) if default_start else 0
-    if isinstance(raw_tss, bool):
-        raise ValueError(f"Invalid tssDistance: {raw_tss!r}")
-    return int(raw_tss)
+    return gtex_cli.parse_int(raw_tss, "tssDistance")
 
 
 def _classify_effect_direction(nes: float) -> str:
@@ -109,10 +107,10 @@ def _normalize_eqtl_record(
     p_val = gtex_cli.parse_finite_float(raw_record.get("pValue"), "pValue", default=1.0)
     neg_log10 = calculate_neg_log10(p_val)
     nes = gtex_cli.parse_finite_float(raw_record.get("nes"), "nes", default=0.0)
-    maf = gtex_cli.parse_finite_float(raw_record.get("maf"), "maf", default=0.0)
+    maf = gtex_cli.parse_finite_float(raw_record.get("maf"), "maf", default=0.0, min_value=0.0)
 
     raw_tid = raw_record.get("tissueSiteDetailId")
-    tid = "" if raw_tid is None else str(raw_tid)
+    tid = "" if raw_tid is None else str(raw_tid).strip()
     tissue_meta = ontology.get(tid, {})
 
     chrom_v = parsed_v["chromosome"] or default_chrom
@@ -251,9 +249,19 @@ def main():
 
     args = parser.parse_args()
 
-    input_path = pathlib.Path(args.eqtl_json).expanduser()
-
     try:
+        input_path = gtex_cli.validate_path_arg(args.eqtl_json, "--eqtl_json")
+        out_json = (
+            gtex_cli.validate_path_arg(args.output_json, "--output_json")
+            if args.output_json is not None
+            else None
+        )
+        out_html = (
+            gtex_cli.validate_path_arg(args.output_html, "--output_html")
+            if args.output_html is not None
+            else None
+        )
+
         with open(input_path, "r", encoding="utf-8-sig") as f:
             raw_payload = json.load(f)
         records = raw_payload.get("data", []) if isinstance(raw_payload, dict) else raw_payload
@@ -261,23 +269,19 @@ def main():
         ontology = load_ontology()
         processed = process_eqtl_data(records, ontology)
 
-        if args.output_json:
-            out_json = pathlib.Path(args.output_json).expanduser()
-            out_json.parent.mkdir(parents=True, exist_ok=True)
-            out_json.write_text(json.dumps(processed, indent=2, allow_nan=False), encoding="utf-8")
+        if out_json is not None:
+            gtex_cli.write_text_atomic(out_json, json.dumps(processed, indent=2, allow_nan=False))
             logger.info("Processed eQTL dataset saved to %s", out_json)
 
-        if args.output_html:
+        if out_html is not None:
             svg = render_volcano_svg(processed)
-            out_html = pathlib.Path(args.output_html).expanduser()
-            out_html.parent.mkdir(parents=True, exist_ok=True)
             html_snippet = f"""<div class="p-4 border rounded-lg bg-white dark:bg-slate-900">
 {svg}
 </div>"""
-            out_html.write_text(html_snippet, encoding="utf-8")
+            gtex_cli.write_text_atomic(out_html, html_snippet)
             logger.info("Volcano plot chart fragment saved to %s", out_html)
 
-        if not args.output_json and not args.output_html:
+        if out_json is None and out_html is None:
             print(json.dumps(processed, indent=2, allow_nan=False))
 
     except Exception as e:
