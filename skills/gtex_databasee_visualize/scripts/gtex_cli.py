@@ -529,7 +529,7 @@ def write_output(data: dict, output_path: str | None) -> None:
         print(formatted)
 
 
-def main():
+def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="GTEx Portal API V2 client with rate limiting, alias resolution, and offline mock replay."
     )
@@ -543,24 +543,38 @@ def main():
         "resolve-gencode-id", parents=[common], help="Resolve gene symbol to GENCODE identifier"
     )
     p_resolve.add_argument("gene_symbol", help="HGNC gene symbol (e.g. TNF, TP53)")
+    p_resolve.set_defaults(handler=lambda args: resolve_gencode_id(args.gene_symbol, mock=args.mock))
 
     p_expr = subparsers.add_parser(
         "get-median-expression", parents=[common], help="Fetch median TPM expression across tissues"
     )
     p_expr.add_argument("gencode_id", help="Versioned GENCODE ID (e.g. ENSG00000232810.2)")
     p_expr.add_argument("--tissues", "-t", help="Comma-separated list of tissue site detail IDs or aliases")
+    p_expr.set_defaults(
+        handler=lambda args: get_median_expression(
+            args.gencode_id, tissues=parse_tissue_csv(args.tissues), mock=args.mock
+        )
+    )
 
     p_top = subparsers.add_parser(
         "get-top-expressed-tissues", parents=[common], help="Fetch top N tissues ranked by median expression"
     )
     p_top.add_argument("gencode_id", help="Versioned GENCODE ID (e.g. ENSG00000232810.2)")
     p_top.add_argument("--n", type=int, default=5, help="Number of top tissues to return (default: 5)")
+    p_top.set_defaults(
+        handler=lambda args: get_top_expressed_tissues(args.gencode_id, n=args.n, mock=args.mock)
+    )
 
     p_eqtl = subparsers.add_parser(
         "get-gene-eqtls", parents=[common], help="Fetch significant single-tissue cis-eQTLs for gene"
     )
     p_eqtl.add_argument("gencode_id", help="Versioned GENCODE ID (e.g. ENSG00000232810.2)")
     p_eqtl.add_argument("--tissues", "-t", help="Comma-separated list of tissue site detail IDs or aliases")
+    p_eqtl.set_defaults(
+        handler=lambda args: get_gene_eqtls(
+            args.gencode_id, tissues=parse_tissue_csv(args.tissues), mock=args.mock
+        )
+    )
 
     p_region = subparsers.add_parser(
         "get-eqtls-in-region", parents=[common], help="Fetch cis-eQTLs within an 8Mb genomic region"
@@ -569,32 +583,22 @@ def main():
     p_region.add_argument("start", type=int, help="Start position in base pairs")
     p_region.add_argument("end", type=int, help="End position in base pairs")
     p_region.add_argument("tissue_id", help="Tissue site detail ID or alias (e.g. Whole_Blood)")
+    p_region.set_defaults(
+        handler=lambda args: get_eqtls_in_region(
+            args.chromosome, args.start, args.end, args.tissue_id, mock=args.mock
+        )
+    )
 
-    args = parser.parse_args()
+    return parser
+
+
+def main():
+    args = _build_arg_parser().parse_args()
 
     try:
         ws_root = find_workspace_root()
         check_and_enforce_license_guard(ws_root)
-
-        if args.subcommand == "resolve-gencode-id":
-            result = resolve_gencode_id(args.gene_symbol, mock=args.mock)
-        elif args.subcommand == "get-median-expression":
-            result = get_median_expression(
-                args.gencode_id, tissues=parse_tissue_csv(args.tissues), mock=args.mock
-            )
-        elif args.subcommand == "get-top-expressed-tissues":
-            result = get_top_expressed_tissues(args.gencode_id, n=args.n, mock=args.mock)
-        elif args.subcommand == "get-gene-eqtls":
-            result = get_gene_eqtls(
-                args.gencode_id, tissues=parse_tissue_csv(args.tissues), mock=args.mock
-            )
-        elif args.subcommand == "get-eqtls-in-region":
-            result = get_eqtls_in_region(
-                args.chromosome, args.start, args.end, args.tissue_id, mock=args.mock
-            )
-        else:
-            raise ValueError(f"Unsupported subcommand: {args.subcommand}")
-
+        result = args.handler(args)
         write_output(result, args.output)
     except RegionValidationError as e:
         logger.error("Validation failed: %s", e)

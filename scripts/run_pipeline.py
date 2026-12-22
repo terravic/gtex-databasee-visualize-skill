@@ -124,6 +124,61 @@ def _fetch_region_eqtls(
     return {"data": region_records}
 
 
+def _fetch_target_datasets(
+    parsed_region: tuple[str, int, int] | None,
+    resolved_gencode_id: str,
+    tissue_list: list[str] | None,
+    mock: bool,
+    ontology: dict,
+) -> tuple[dict, dict, dict | None]:
+    if parsed_region is not None:
+        region_eqtl_resp = _fetch_region_eqtls(*parsed_region, tissue_list, mock, ontology)
+        return {"data": [], "requested_tissues": []}, {"data": []}, region_eqtl_resp
+
+    logger.info("Fetching median tissue expression for %s", resolved_gencode_id)
+    expr_resp = gtex_cli.get_median_expression(
+        resolved_gencode_id, tissues=tissue_list, mock=mock, ontology=ontology
+    )
+    if not expr_resp.get("data"):
+        raise ValueError(f"No median expression records found for {resolved_gencode_id}.")
+
+    logger.info("Fetching cis-eQTL associations for %s", resolved_gencode_id)
+    eqtl_resp = gtex_cli.get_gene_eqtls(
+        resolved_gencode_id, tissues=tissue_list, mock=mock, ontology=ontology
+    )
+    return expr_resp, eqtl_resp, None
+
+
+def _write_dashboard_artifact(
+    out_path: pathlib.Path,
+    ws_root: pathlib.Path,
+    dashboard_payload: dict,
+    *,
+    title: str,
+    mirror_root: bool,
+) -> str:
+    out_dir = out_path.resolve()
+    ws_root_resolved = ws_root.resolve()
+    dashboard_file = out_dir / "dashboard.html"
+    if dashboard_file.is_symlink():
+        raise ValueError(f"Refusing to follow or overwrite symlink at {dashboard_file}")
+    root_dashboard = ws_root_resolved / "dashboard.html"
+    if mirror_root and root_dashboard.is_symlink():
+        raise ValueError(f"Refusing to follow or overwrite symlink at {root_dashboard}")
+
+    dashboard_html = generate_dashboard.generate_dashboard_html(dashboard_payload, title=title)
+    gtex_cli.write_text_atomic(dashboard_file, dashboard_html)
+    try:
+        display_dash_path = "./" + dashboard_file.relative_to(ws_root_resolved).as_posix()
+    except ValueError:
+        display_dash_path = str(dashboard_file)
+    logger.info("Interactive web dashboard written to %s", display_dash_path)
+
+    if mirror_root and dashboard_file != root_dashboard:
+        gtex_cli.write_text_atomic(root_dashboard, dashboard_html)
+    return display_dash_path
+
+
 def _print_summary(
     gene_symbol: str,
     gencode_id: str,
@@ -180,7 +235,6 @@ def run_pipeline(
         )
 
     out_path = gtex_cli.validate_path_arg(output_dir, "--output_dir").resolve()
-
     ws_root = gtex_cli.find_workspace_root()
     gtex_cli.check_and_enforce_license_guard(ws_root)
 
@@ -195,28 +249,12 @@ def run_pipeline(
     out_path.mkdir(parents=True, exist_ok=True)
     _write_json(out_path / "gene_resolution.json", gene_resp)
 
-    if parsed_region is not None:
-        expr_resp = {"data": [], "requested_tissues": []}
-        eqtl_resp = {"data": []}
-    else:
-        logger.info("Fetching median tissue expression for %s", resolved_gencode_id)
-        expr_resp = gtex_cli.get_median_expression(
-            resolved_gencode_id, tissues=tissue_list, mock=mock, ontology=ontology
-        )
-        if not expr_resp.get("data"):
-            raise ValueError(f"No median expression records found for {resolved_gencode_id}.")
-
-        logger.info("Fetching cis-eQTL associations for %s", resolved_gencode_id)
-        eqtl_resp = gtex_cli.get_gene_eqtls(
-            resolved_gencode_id, tissues=tissue_list, mock=mock, ontology=ontology
-        )
-
+    expr_resp, eqtl_resp, region_eqtl_resp = _fetch_target_datasets(
+        parsed_region, resolved_gencode_id, tissue_list, mock, ontology
+    )
     _write_json(out_path / "median_expression.json", expr_resp)
     _write_json(out_path / "gene_eqtls.json", eqtl_resp)
-
-    region_eqtl_resp = None
-    if parsed_region is not None:
-        region_eqtl_resp = _fetch_region_eqtls(*parsed_region, tissue_list, mock, ontology)
+    if region_eqtl_resp is not None:
         _write_json(out_path / "region_eqtls.json", region_eqtl_resp)
 
     enriched_expr = visualize_expression.process_expression_data(
@@ -240,7 +278,6 @@ def run_pipeline(
     )
     _write_json(out_path / "processed_eqtls.json", processed_eqtls)
 
-    dashboard_file = out_path / "dashboard.html"
     dashboard_payload = generate_dashboard.assemble_dashboard_payload(
         gene_resp,
         expr_resp,
@@ -250,21 +287,13 @@ def run_pipeline(
         expr_summary=enriched_expr,
         eqtl_summary=processed_eqtls,
     )
-    dashboard_html = generate_dashboard.generate_dashboard_html(
+    display_dash_path = _write_dashboard_artifact(
+        out_path,
+        ws_root,
         dashboard_payload,
         title=f"GTEx Expression & eQTL Atlas - {resolved_gene_symbol}",
+        mirror_root=mirror_root,
     )
-    gtex_cli.write_text_atomic(dashboard_file, dashboard_html)
-    try:
-        display_dash_path = "./" + dashboard_file.relative_to(ws_root).as_posix()
-    except ValueError:
-        display_dash_path = str(dashboard_file)
-    logger.info("Interactive web dashboard written to %s", display_dash_path)
-
-    if mirror_root:
-        root_dashboard = (ws_root / "dashboard.html").resolve()
-        if dashboard_file != root_dashboard:
-            gtex_cli.write_text_atomic(root_dashboard, dashboard_html)
 
     top_tissues = enriched_expr["expression"][:top_n]
     metrics = enriched_expr["metrics"]

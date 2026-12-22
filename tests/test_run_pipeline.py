@@ -173,6 +173,77 @@ class TestRunPipeline(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     run_pipeline.run_pipeline(gene="TNF", mock=True, output_dir=tmpdir, mirror_root=True)
 
+    def test_write_dashboard_artifact_rejects_symlinks_without_following(self):
+        fixtures_dir = _root / "sample_data"
+        gene_data = json.loads((fixtures_dir / "tnf_gene.json").read_text(encoding="utf-8"))
+        expr_data = json.loads((fixtures_dir / "tnf_median_expression.json").read_text(encoding="utf-8"))
+        ontology = gtex_cli.load_tissue_ontology()
+        payload = run_pipeline.generate_dashboard.assemble_dashboard_payload(
+            gene_data, expr_data, ontology=ontology, system_theme="dark"
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = pathlib.Path(tmpdir)
+            ws_root = base / "workspace"
+            out_dir = ws_root / "out"
+            outside = base / "outside"
+            ws_root.mkdir()
+            out_dir.mkdir()
+            outside.mkdir()
+
+            def _make_symlink(link_path: pathlib.Path, target_path: pathlib.Path) -> None:
+                try:
+                    link_path.symlink_to(target_path)
+                except (OSError, NotImplementedError) as exc:
+                    self.skipTest(f"Symlink creation unsupported in this environment: {exc}")
+
+            # 1. Symlink at ws_root/dashboard.html pointing to an existing outside file
+            existing_target = outside / "sensitive.txt"
+            existing_target.write_text("SENTINEL_UNMODIFIED", encoding="utf-8")
+            root_link = ws_root / "dashboard.html"
+            _make_symlink(root_link, existing_target)
+
+            with self.assertRaises(ValueError):
+                run_pipeline._write_dashboard_artifact(
+                    out_dir, ws_root, payload, title="Test", mirror_root=True
+                )
+            self.assertEqual(existing_target.read_text(encoding="utf-8"), "SENTINEL_UNMODIFIED")
+            self.assertFalse((out_dir / "dashboard.html").exists())
+            root_link.unlink()
+
+            # 2. Dangling symlink at ws_root/dashboard.html pointing outside ws_root
+            dangling_target = outside / "created_outside.html"
+            _make_symlink(root_link, dangling_target)
+
+            with self.assertRaises(ValueError):
+                run_pipeline._write_dashboard_artifact(
+                    out_dir, ws_root, payload, title="Test", mirror_root=True
+                )
+            self.assertFalse(dangling_target.exists())
+            self.assertFalse((out_dir / "dashboard.html").exists())
+            root_link.unlink()
+
+            # 3. Symlink at out_dir/dashboard.html pointing outside out_dir
+            out_link = out_dir / "dashboard.html"
+            _make_symlink(out_link, existing_target)
+
+            with self.assertRaises(ValueError):
+                run_pipeline._write_dashboard_artifact(
+                    out_dir, ws_root, payload, title="Test", mirror_root=False
+                )
+            self.assertEqual(existing_target.read_text(encoding="utf-8"), "SENTINEL_UNMODIFIED")
+            out_link.unlink()
+
+            # 4. Regular paths with mirror_root=True succeed and mirror identically
+            display_path = run_pipeline._write_dashboard_artifact(
+                out_dir, ws_root, payload, title="Test", mirror_root=True
+            )
+            self.assertEqual(display_path, "./out/dashboard.html")
+            self.assertEqual(
+                (out_dir / "dashboard.html").read_bytes(),
+                (ws_root / "dashboard.html").read_bytes(),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

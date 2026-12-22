@@ -290,6 +290,56 @@ class TestGTExCLI(unittest.TestCase):
             with self.assertRaises(ValueError):
                 client.get("reference/gene", {"geneId": "TNF"})
 
+    def test_cli_arg_parser_dispatches_all_five_subcommands_in_mock_mode(self):
+        parser = gtex_cli._build_arg_parser()
+
+        # 1. resolve-gencode-id
+        args = parser.parse_args(["resolve-gencode-id", "TNF", "--mock"])
+        res = args.handler(args)
+        self.assertGreaterEqual(len(res.get("data", [])), 1)
+        self.assertEqual(res["data"][0]["geneSymbol"], "TNF")
+        self.assertEqual(res["data"][0]["gencodeId"], "ENSG00000232810.2")
+
+        # 2. get-median-expression with --tissues
+        args = parser.parse_args(
+            ["get-median-expression", "ENSG00000232810.2", "--tissues", "Whole Blood,Spleen", "--mock"]
+        )
+        res = args.handler(args)
+        records = res.get("data", [])
+        self.assertEqual(len(records), 2)
+        self.assertEqual({r["tissueSiteDetailId"] for r in records}, {"Whole_Blood", "Spleen"})
+        self.assertEqual(res.get("requested_tissues"), ["Whole_Blood", "Spleen"])
+
+        # 3. get-top-expressed-tissues with --n
+        args = parser.parse_args(
+            ["get-top-expressed-tissues", "ENSG00000232810.2", "--n", "3", "--mock"]
+        )
+        res = args.handler(args)
+        records = res.get("data", [])
+        self.assertEqual(len(records), 3)
+        self.assertGreaterEqual(records[0]["median"], records[1]["median"])
+        self.assertGreaterEqual(records[1]["median"], records[2]["median"])
+
+        # 4. get-gene-eqtls with --tissues
+        args = parser.parse_args(
+            ["get-gene-eqtls", "ENSG00000232810.2", "--tissues", "Whole Blood,Spleen", "--mock"]
+        )
+        res = args.handler(args)
+        records = res.get("data", [])
+        self.assertGreater(len(records), 0)
+        self.assertTrue(all(r["tissueSiteDetailId"] in {"Whole_Blood", "Spleen"} for r in records))
+        self.assertIn("pValue", records[0])
+        self.assertIn("nes", records[0])
+
+        # 5. get-eqtls-in-region with valid coordinates and tissue alias
+        args = parser.parse_args(
+            ["get-eqtls-in-region", "chr17", "7010000", "7060000", "Esophagus - Muscularis", "--mock"]
+        )
+        res = args.handler(args)
+        records = res.get("data", [])
+        self.assertGreater(len(records), 0)
+        self.assertTrue(all(r["tissueSiteDetailId"] == "Esophagus_Muscularis" for r in records))
+
 
 if __name__ == "__main__":
     unittest.main()

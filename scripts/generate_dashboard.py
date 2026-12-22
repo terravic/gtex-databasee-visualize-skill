@@ -84,13 +84,7 @@ def _detect_win32_theme() -> str:
         return "light" if int(val) == 1 else "dark"
 
 
-def _detect_linux_theme() -> str:
-    gtk_theme = os.environ.get("GTK_THEME", "").lower()
-    if "dark" in gtk_theme:
-        return "dark"
-    if "light" in gtk_theme:
-        return "light"
-
+def _detect_gnome_theme() -> str | None:
     for cmd in (
         ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
         ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"],
@@ -106,7 +100,7 @@ def _detect_linux_theme() -> str:
                 check=False,
             )
         except FileNotFoundError:
-            break
+            return None
         except Exception:
             continue
         out = proc.stdout.strip().lower()
@@ -116,22 +110,33 @@ def _detect_linux_theme() -> str:
             return "dark"
         if "light" in out or "default" in out:
             return "light"
+    return None
 
+
+def _detect_kde_theme() -> str | None:
     kde_cfg = pathlib.Path.home() / ".config" / "kdeglobals"
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     try:
-        if parser.read(kde_cfg, encoding="utf-8-sig"):
-            scheme = (
-                parser.get("General", "ColorScheme", fallback="")
-                or parser.get("KDE", "LookAndFeelPackage", fallback="")
-            ).strip().lower()
-            if "dark" in scheme:
-                return "dark"
-            if scheme:
-                return "light"
-    except OSError:
-        pass
-    return "dark"
+        if not parser.read(kde_cfg, encoding="utf-8-sig"):
+            return None
+    except (OSError, configparser.Error, UnicodeError):
+        return None
+    scheme = (
+        parser.get("General", "ColorScheme", fallback="")
+        or parser.get("KDE", "LookAndFeelPackage", fallback="")
+    ).strip().lower()
+    if "dark" in scheme:
+        return "dark"
+    return "light" if scheme else None
+
+
+def _detect_linux_theme() -> str:
+    gtk_theme = os.environ.get("GTK_THEME", "").lower()
+    if "dark" in gtk_theme:
+        return "dark"
+    if "light" in gtk_theme:
+        return "light"
+    return _detect_gnome_theme() or _detect_kde_theme() or "dark"
 
 
 def detect_host_system_theme() -> str:
@@ -218,22 +223,20 @@ def _collect_eqtl_records(eqtl_data: dict | None, region_eqtl_data: dict | None)
     return raw_eqtls
 
 
-def assemble_dashboard_payload(
-    gene_data: dict,
-    expression_data: dict,
-    eqtl_data: dict | None = None,
-    region_eqtl_data: dict | None = None,
-    ontology: dict | None = None,
-    *,
-    expr_summary: dict | None = None,
-    eqtl_summary: dict | None = None,
-    system_theme: str | None = None,
-) -> dict:
-    if ontology is None:
-        ontology = load_ontology()
+def _resolve_system_theme(system_theme: str | None) -> str:
+    if system_theme is None:
+        return detect_host_system_theme()
+    if not isinstance(system_theme, str) or system_theme not in ("light", "dark"):
+        raise ValueError(f"system_theme must be 'light' or 'dark', got {system_theme!r}")
+    return system_theme
 
-    gene_meta = _parse_gene_metadata(gene_data)
 
+def _prepare_expression_sections(
+    expression_data,
+    ontology: dict,
+    gene_meta: dict,
+    expr_summary: dict | None,
+) -> tuple[dict, list[dict], list[dict]]:
     if expr_summary is None:
         if isinstance(expression_data, dict):
             expr_records = expression_data.get("data", [])
@@ -278,7 +281,16 @@ def assemble_dashboard_payload(
         }
         for os_item in expr_summary["organ_systems"]
     ]
+    return expr_metrics, enriched_tissues, organ_systems
 
+
+def _prepare_eqtl_section(
+    eqtl_data: dict | None,
+    region_eqtl_data: dict | None,
+    ontology: dict,
+    gene_meta: dict,
+    eqtl_summary: dict | None,
+) -> tuple[dict, list[dict]]:
     if eqtl_summary is None:
         raw_eqtls = _collect_eqtl_records(eqtl_data, region_eqtl_data)
         eqtl_summary = visualize_eqtl.process_eqtl_data(
@@ -292,14 +304,33 @@ def assemble_dashboard_payload(
         {**rec, "tissue_color": semantic_color_for_organ(rec["organ_system"])}
         for rec in eqtl_summary["records"]
     ]
+    return eqtl_summary, parsed_eqtls
+
+
+def assemble_dashboard_payload(
+    gene_data: dict,
+    expression_data: dict,
+    eqtl_data: dict | None = None,
+    region_eqtl_data: dict | None = None,
+    ontology: dict | None = None,
+    *,
+    expr_summary: dict | None = None,
+    eqtl_summary: dict | None = None,
+    system_theme: str | None = None,
+) -> dict:
+    if ontology is None:
+        ontology = load_ontology()
+
+    gene_meta = _parse_gene_metadata(gene_data)
+    expr_metrics, enriched_tissues, organ_systems = _prepare_expression_sections(
+        expression_data, ontology, gene_meta, expr_summary
+    )
+    eqtl_summary, parsed_eqtls = _prepare_eqtl_section(
+        eqtl_data, region_eqtl_data, ontology, gene_meta, eqtl_summary
+    )
 
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if system_theme is None:
-        host_theme = detect_host_system_theme()
-    else:
-        if not isinstance(system_theme, str) or system_theme not in ("light", "dark"):
-            raise ValueError(f"system_theme must be 'light' or 'dark', got {system_theme!r}")
-        host_theme = system_theme
+    host_theme = _resolve_system_theme(system_theme)
     tau_score = expr_metrics["tau_index"]
     lead_top = parsed_eqtls[0]["rs_id"] if parsed_eqtls else "None"
 
@@ -316,7 +347,7 @@ def assemble_dashboard_payload(
             "tau_index": tau_score,
             "specificity_category": expr_metrics["specificity_category"],
             "dynamic_ratio": expr_metrics["dynamic_ratio"],
-            "max_tpm": max_tpm_val,
+            "max_tpm": expr_metrics["max_tpm"],
             "top_tissue": expr_metrics["top_tissue"],
             "active_tissue_count": expr_metrics["active_tissue_count"],
             "total_tissues": expr_metrics["total_tissues"],
@@ -1171,6 +1202,13 @@ __JSON_ISLAND__
         .replace(/'/g, "&#39;");
     }
 
+    function toSafeCount(val) {
+      if (typeof val !== "number" && typeof val !== "string") return 0;
+      if (typeof val === "string" && val.trim() === "") return 0;
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? Math.trunc(num) : 0;
+    }
+
     // Semantic Data Visualization Palette (DESIGN.md Section 5)
     const PALETTE = {
       teal: "#0D9488",
@@ -1228,7 +1266,7 @@ __JSON_ISLAND__
       return resolveSystemDarkPreference();
     }
 
-    function applyResolvedTheme(dark, mode, skipRender) {
+    function applyResolvedTheme(dark, mode, { skipRender = false } = {}) {
       isDarkMode = Boolean(dark);
       const root = document.documentElement;
       if (isDarkMode) {
@@ -1274,7 +1312,7 @@ __JSON_ISLAND__
       applyResolvedTheme(resolveThemeIsDark(mode), mode);
     }
 
-    function initTheme(skipRender) {
+    function initTheme({ skipRender = false } = {}) {
       let stored = null;
       try {
         stored = localStorage.getItem("gtex_theme_mode");
@@ -1302,7 +1340,7 @@ __JSON_ISLAND__
         } catch (e) {}
       }
 
-      applyResolvedTheme(resolveThemeIsDark(themeMode), themeMode, skipRender);
+      applyResolvedTheme(resolveThemeIsDark(themeMode), themeMode, { skipRender });
     }
 
     function activeThemeTokens() {
@@ -1394,45 +1432,32 @@ __JSON_ISLAND__
     // 3. NAVIGATION & INCREMENTAL VIEW RE-RENDERING
     // -------------------------------------------------------------
     let initialViewsRendered = false;
-    const dirtyTabs = {
-      expression: true,
-      organs: true,
-      eqtls: true,
-      table: true,
-      physics: true,
-      structural: true
-    };
+    const TAB_RENDERERS = Object.assign(Object.create(null), {
+      expression: renderExpressionChart,
+      physics: initPhysicsNetwork,
+      structural: initStructural3D,
+      organs: renderOrganSystems,
+      eqtls: renderEqtlChart,
+      table: renderTable
+    });
+    const TAB_IDS = Object.keys(TAB_RENDERERS);
+    const dirtyTabs = Object.create(null);
+    TAB_IDS.forEach(id => { dirtyTabs[id] = true; });
 
     function markAllTabsDirty() {
-      dirtyTabs.expression = true;
-      dirtyTabs.organs = true;
-      dirtyTabs.eqtls = true;
-      dirtyTabs.table = true;
-      dirtyTabs.physics = true;
-      dirtyTabs.structural = true;
+      TAB_IDS.forEach(id => { dirtyTabs[id] = true; });
     }
 
     function renderTabView(tabId) {
-      if (tabId === "expression") {
-        renderExpressionChart();
-      } else if (tabId === "organs") {
-        renderOrganSystems();
-      } else if (tabId === "eqtls") {
-        renderEqtlChart();
-      } else if (tabId === "table") {
-        renderTable();
-      } else if (tabId === "physics") {
-        initPhysicsNetwork();
-      } else if (tabId === "structural") {
-        initStructural3D();
-      }
+      if (!Object.prototype.hasOwnProperty.call(TAB_RENDERERS, tabId)) return;
+      TAB_RENDERERS[tabId]();
       dirtyTabs[tabId] = false;
     }
 
     function switchTab(tabId) {
+      if (!Object.prototype.hasOwnProperty.call(TAB_RENDERERS, tabId)) return;
       currentTab = tabId;
-      const allTabs = ["expression", "physics", "structural", "organs", "eqtls", "table"];
-      allTabs.forEach(t => {
+      TAB_IDS.forEach(t => {
         const btn = document.getElementById("tab-btn-" + t);
         const sec = document.getElementById("tab-content-" + t);
         if (btn && sec) {
@@ -1572,6 +1597,7 @@ __JSON_ISLAND__
     // -------------------------------------------------------------
     // 5. INTERACTIVE RELATIONSHIP NODE MAP (DETERMINISTIC PHYSICS + PAN/ZOOM)
     // -------------------------------------------------------------
+    const ALL_ORGANS_FILTER = "ALL";
     let physicsNodes = [];
     let physicsEdges = [];
     let physicsAnimId = null;
@@ -1580,7 +1606,7 @@ __JSON_ISLAND__
     let draggedNode = null;
     let hoveredNode = null;
     let lastHoveredPhysicsNode = null;
-    let selectedOrganFilter = "ALL";
+    let selectedOrganFilter = ALL_ORGANS_FILTER;
     let physicsZoom = 1.0;
     let physicsPanX = 0.0;
     let physicsPanY = 0.0;
@@ -1592,19 +1618,42 @@ __JSON_ISLAND__
     const VIEWPORT_W = 1000;
     const VIEWPORT_H = 580;
 
+    function isNodeVisibleInFilter(node) {
+      return selectedOrganFilter === ALL_ORGANS_FILTER || node.organ_system === selectedOrganFilter;
+    }
+
+    function computeHubRadius(medianTpm) {
+      return 19 + Math.min(14, medianTpm * 0.35);
+    }
+
+    function computeTissueRadius(log2Tpm) {
+      return Math.max(5.5, Math.min(20, 5.5 + log2Tpm * 2.6));
+    }
+
     function populateOrganFilterDropdown() {
       const select = document.getElementById("physics-organ-filter");
       if (!select) return;
       const systems = gtexData.organ_systems || [];
-      const currentVal = selectedOrganFilter || select.value || "ALL";
-      const hasCurrent = currentVal !== "ALL" && systems.some(os => os.name === currentVal);
-      selectedOrganFilter = hasCurrent ? currentVal : "ALL";
-      let opts = '<option value="ALL"' + (selectedOrganFilter === "ALL" ? ' selected' : '') + '>All ' + systems.length + ' Organ Systems</option>';
+      const currentVal = selectedOrganFilter || select.value || ALL_ORGANS_FILTER;
+      const hasCurrent = currentVal !== ALL_ORGANS_FILTER && systems.some(os => os.name === currentVal);
+      selectedOrganFilter = hasCurrent ? currentVal : ALL_ORGANS_FILTER;
+
+      select.textContent = "";
+      const allOpt = document.createElement("option");
+      allOpt.value = ALL_ORGANS_FILTER;
+      allOpt.textContent = "All " + systems.length + " Organ Systems";
+      allOpt.selected = selectedOrganFilter === ALL_ORGANS_FILTER;
+      select.appendChild(allOpt);
+
       systems.forEach(os => {
-        const selAttr = os.name === selectedOrganFilter ? ' selected' : '';
-        opts += '<option value="' + escapeHtml(os.name) + '"' + selAttr + '>' + escapeHtml(os.name) + ' (' + escapeHtml(os.tissue_count) + ')</option>';
+        const opt = document.createElement("option");
+        const name = String(os.name || "");
+        const count = toSafeCount(os.tissue_count);
+        opt.value = name;
+        opt.textContent = name + " (" + count + ")";
+        opt.selected = name === selectedOrganFilter;
+        select.appendChild(opt);
       });
-      select.innerHTML = opts;
       select.value = selectedOrganFilter;
     }
 
@@ -1627,11 +1676,7 @@ __JSON_ISLAND__
         physicsInitialized = true;
       }
 
-      if (!physicsAnimId && physicsRunning && currentTab === "physics") {
-        physicsLoop();
-      } else {
-        drawPhysics();
-      }
+      wakeOrDrawPhysics();
     }
 
     function setupPhysicsNodes() {
@@ -1660,7 +1705,7 @@ __JSON_ISLAND__
           y: cy + Math.sin(angle) * dist,
           vx: 0,
           vy: 0,
-          radius: 19 + Math.min(14, os.median_tpm * 0.35),
+          radius: computeHubRadius(os.median_tpm),
           color: semColor,
           median_tpm: os.median_tpm,
           tissue_count: os.tissue_count,
@@ -1677,7 +1722,6 @@ __JSON_ISLAND__
         const dist = 48 + (idx % 5) * 14;
         const startX = hub ? hub.x + Math.cos(goldenAngle) * dist : cx + Math.cos(goldenAngle) * 200;
         const startY = hub ? hub.y + Math.sin(goldenAngle) * dist : cy + Math.sin(goldenAngle) * 200;
-        const radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
         const semColor = semanticColorForTissue(t, maxTissueTpm);
 
         const node = {
@@ -1689,7 +1733,7 @@ __JSON_ISLAND__
           y: startY,
           vx: 0,
           vy: 0,
-          radius: radius,
+          radius: computeTissueRadius(t.log2_tpm),
           color: semColor,
           median_tpm: t.median_tpm,
           log2_tpm: t.log2_tpm,
@@ -1715,6 +1759,14 @@ __JSON_ISLAND__
     function wakePhysicsLoop() {
       if (physicsRunning && !physicsAnimId && currentTab === "physics") {
         physicsLoop();
+        return true;
+      }
+      return false;
+    }
+
+    function wakeOrDrawPhysics() {
+      if (!wakePhysicsLoop()) {
+        drawPhysics();
       }
     }
 
@@ -1725,11 +1777,7 @@ __JSON_ISLAND__
 
     function filterPhysicsOrgan(organName) {
       selectedOrganFilter = organName;
-      if (physicsRunning && !physicsAnimId && currentTab === "physics") {
-        physicsLoop();
-      } else {
-        drawPhysics();
-      }
+      wakeOrDrawPhysics();
     }
 
     function togglePhysicsSimulation() {
@@ -1766,27 +1814,18 @@ __JSON_ISLAND__
           btn.setAttribute("aria-pressed", "false");
         }
       }
-      if (!physicsAnimId && currentTab === "physics") {
-        physicsLoop();
-      } else {
-        drawPhysics();
-      }
+      wakeOrDrawPhysics();
     }
 
-    function updatePhysics() {
-      const cx = VIEWPORT_W / 2;
-      const cy = VIEWPORT_H / 2;
-      const damping = 0.86;
+    function applyRepulsionForces() {
       const kRepulsion = 1100;
-      const kCenterGravity = 0.0016;
-
       for (let i = 0; i < physicsNodes.length; i++) {
         const n1 = physicsNodes[i];
-        if (selectedOrganFilter !== "ALL" && n1.organ_system !== selectedOrganFilter) continue;
+        if (!isNodeVisibleInFilter(n1)) continue;
 
         for (let j = i + 1; j < physicsNodes.length; j++) {
           const n2 = physicsNodes[j];
-          if (selectedOrganFilter !== "ALL" && n2.organ_system !== selectedOrganFilter) continue;
+          if (!isNodeVisibleInFilter(n2)) continue;
 
           const dx = n2.x - n1.x;
           const dy = n2.y - n1.y;
@@ -1812,15 +1851,16 @@ __JSON_ISLAND__
           }
         }
       }
+    }
 
+    function applySpringForces() {
       physicsEdges.forEach(e => {
-        if (selectedOrganFilter !== "ALL" && e.source.organ_system !== selectedOrganFilter) return;
+        if (!isNodeVisibleInFilter(e.source)) return;
 
         const dx = e.target.x - e.source.x;
         const dy = e.target.y - e.source.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const displacement = dist - e.length;
-        const force = displacement * e.stiffness;
+        const force = (dist - e.length) * e.stiffness;
 
         const fx = (dx / dist) * force;
         const fy = (dy / dist) * force;
@@ -1834,8 +1874,15 @@ __JSON_ISLAND__
           e.target.vy -= fy / e.target.mass;
         }
       });
+    }
 
+    function integratePhysicsStep() {
+      const cx = VIEWPORT_W / 2;
+      const cy = VIEWPORT_H / 2;
+      const damping = 0.86;
+      const kCenterGravity = 0.0016;
       let kineticEnergy = 0;
+
       physicsNodes.forEach(n => {
         if (n === draggedNode) return;
         n.vx += (cx - n.x) * kCenterGravity;
@@ -1849,6 +1896,12 @@ __JSON_ISLAND__
         kineticEnergy += n.vx * n.vx + n.vy * n.vy;
       });
       return kineticEnergy;
+    }
+
+    function updatePhysics() {
+      applyRepulsionForces();
+      applySpringForces();
+      return integratePhysicsStep();
     }
 
     function drawPhysics() {
@@ -1866,7 +1919,7 @@ __JSON_ISLAND__
 
       // Semi-transparent edge strokes derived from connected node state (DESIGN.md Section 5)
       physicsEdges.forEach(e => {
-        if (selectedOrganFilter !== "ALL" && e.source.organ_system !== selectedOrganFilter) return;
+        if (!isNodeVisibleInFilter(e.source)) return;
         const rgb = e.rgb || hexToRgb(e.color || PALETTE.teal);
         const edgeStroke = "rgba(" + rgb.r + "," + rgb.g + "," + rgb.b + "," + edgeAlpha + ")";
         parts.push(
@@ -1877,7 +1930,7 @@ __JSON_ISLAND__
       });
 
       physicsNodes.forEach(n => {
-        const isDimmed = selectedOrganFilter !== "ALL" && n.organ_system !== selectedOrganFilter;
+        const isDimmed = !isNodeVisibleInFilter(n);
         const alpha = isDimmed ? 0.15 : 1.0;
 
         if (n.type === "hub") {
@@ -1940,7 +1993,7 @@ __JSON_ISLAND__
     function findNodeAt(x, y) {
       for (let i = physicsNodes.length - 1; i >= 0; i--) {
         const n = physicsNodes[i];
-        if (selectedOrganFilter !== "ALL" && n.organ_system !== selectedOrganFilter) continue;
+        if (!isNodeVisibleInFilter(n)) continue;
         const dx = n.x - x;
         const dy = n.y - y;
         if (dx * dx + dy * dy <= (n.radius + 5) * (n.radius + 5)) {
@@ -2093,35 +2146,25 @@ __JSON_ISLAND__
       return { rgb: rgb, rgbNorm: [rgb.r / 255, rgb.g / 255, rgb.b / 255] };
     }
 
-    function buildStructuralGeometry() {
-      structuralNodes = [];
-      structuralBonds = [];
-      lastHoveredStructuralNode = null;
-      const meta = gtexData.metadata || {};
-      const eqtls = gtexData.eqtls || [];
-      const organs = gtexData.organ_systems || [];
+    function appendBackboneGeometry(meta) {
       const tealColor = buildColorCache(PALETTE.teal);
       const emeraldColor = buildColorCache(PALETTE.emerald);
-      const indigoColor = buildColorCache(PALETTE.indigo);
-
-      // 1. Helical Chromosomal Locus Backbone (24 segments spanning TSS & gene body)
       const backboneCount = 24;
+      const tssIndex = Math.floor(backboneCount / 2);
+
       for (let i = 0; i < backboneCount; i++) {
         const t = (i / (backboneCount - 1)) * 2 - 1; // -1 to 1
         const angle = i * 0.48;
-        const bx = t * 185;
-        const by = Math.sin(angle) * 32;
-        const bz = Math.cos(angle) * 32;
-        const isTss = i === Math.floor(backboneCount / 2);
+        const isTss = i === tssIndex;
         const colCache = isTss ? emeraldColor : tealColor;
         structuralNodes.push({
           id: "backbone_" + i,
           kind: isTss ? "tss" : "backbone",
           label: isTss ? (meta.gene_symbol + " TSS (" + meta.chromosome + ":" + meta.start + ")") : ("Locus Segment " + (i + 1)),
           detail: isTss ? "Transcription Start Site Anchor" : ("Chromosomal Helical Coordinate " + meta.chromosome),
-          x: bx,
-          y: by,
-          z: bz,
+          x: t * 185,
+          y: Math.sin(angle) * 32,
+          z: Math.cos(angle) * 32,
           radius: isTss ? 8.5 : 4.2,
           color: isTss ? PALETTE.emerald : PALETTE.teal,
           rgb: colCache.rgb,
@@ -2138,10 +2181,10 @@ __JSON_ISLAND__
           });
         }
       }
+      return tssIndex;
+    }
 
-      const tssIndex = Math.floor(backboneCount / 2);
-
-      // 2. cis-eQTL Spatial Regulatory Nodes positioned by TSS distance, NES slope, and -log10(p)
+    function appendEqtlGeometry(eqtls, tssIndex) {
       let maxP = 10.0;
       for (let i = 0; i < eqtls.length; i++) {
         if (eqtls[i].neg_log10_p_value > maxP) maxP = eqtls[i].neg_log10_p_value;
@@ -2151,9 +2194,6 @@ __JSON_ISLAND__
         const distNorm = Math.max(-1, Math.min(1, (e.tss_distance || 0) / 2500));
         const pNorm = Math.max(0.15, Math.min(1, e.neg_log10_p_value / maxP));
         const azimuth = idx * 1.15;
-        const vx = distNorm * 165;
-        const vy = -(65 + pNorm * 95) * (e.nes >= 0 ? 1 : -1) * 0.75;
-        const vz = Math.sin(azimuth) * (55 + pNorm * 65);
         const col = semanticColorForEqtl3D(e);
         if (!eqtlColorMap[col]) eqtlColorMap[col] = buildColorCache(col);
         const colCache = eqtlColorMap[col];
@@ -2164,9 +2204,9 @@ __JSON_ISLAND__
           kind: "eqtl",
           label: e.rs_id + " (" + e.tissue_name + ")",
           detail: "NES: " + (e.nes > 0 ? "+" : "") + e.nes + " | -log10(p): " + e.neg_log10_p_value.toFixed(2) + " | TSS: " + e.tss_distance + "bp",
-          x: vx,
-          y: vy,
-          z: vz,
+          x: distNorm * 165,
+          y: -(65 + pNorm * 95) * (e.nes >= 0 ? 1 : -1) * 0.75,
+          z: Math.sin(azimuth) * (55 + pNorm * 65),
           radius: e.is_lead ? 7.2 : 5.0,
           color: col,
           rgb: colCache.rgb,
@@ -2183,23 +2223,22 @@ __JSON_ISLAND__
           width: e.is_lead ? 1.8 : 1.0
         });
       });
+    }
 
-      // 3. Organ-System Transcriptional Anchor Nodes in outer orbital ring
+    function appendOrganAnchorGeometry(organs, tssIndex) {
+      const indigoColor = buildColorCache(PALETTE.indigo);
       const maxOrgTpm = Math.max(...organs.map(o => o.median_tpm), 1.0);
       organs.forEach((os, idx) => {
         const phi = (idx / Math.max(1, organs.length)) * Math.PI * 2;
-        const ox = Math.cos(phi) * 155;
-        const oy = 95;
-        const oz = Math.sin(phi) * 135;
         const nodeIdx = structuralNodes.length;
         structuralNodes.push({
           id: "organ3d_" + os.name,
           kind: "organ",
           label: os.name + " System Anchor",
           detail: "System Median: " + os.median_tpm + " TPM (" + os.tissue_count + " tissues)",
-          x: ox,
-          y: oy,
-          z: oz,
+          x: Math.cos(phi) * 155,
+          y: 95,
+          z: Math.sin(phi) * 135,
           radius: 5.5 + (os.median_tpm / maxOrgTpm) * 5.0,
           color: PALETTE.indigo,
           rgb: indigoColor.rgb,
@@ -2214,14 +2253,60 @@ __JSON_ISLAND__
           width: 0.9
         });
       });
+    }
 
+    function updateStructuralSummaryDom(meta, eqtlCount, organCount) {
       const summaryEl = document.getElementById("structural-locus-summary");
-      if (summaryEl) {
-        summaryEl.innerHTML =
-          '<div>Locus: <strong>' + escapeHtml(meta.chromosome || "chr6") + ':' + escapeHtml(meta.start || 0) + '-' + escapeHtml(meta.end || 0) + ' (' + escapeHtml(meta.strand || "+") + ')</strong></div>' +
-          '<div>3D Nodes: <strong>' + structuralNodes.length + '</strong> (24 Backbone, ' + eqtls.length + ' cis-eQTLs, ' + organs.length + ' Organ Anchors)</div>' +
-          '<div>Structural Bonds: <strong>' + structuralBonds.length + '</strong></div>';
-      }
+      if (!summaryEl) return;
+      const safeMeta = meta || {};
+      const safeEqtlCount = toSafeCount(eqtlCount);
+      const safeOrganCount = toSafeCount(organCount);
+
+      const makeRow = (prefix, strongText, suffix) => {
+        const row = document.createElement("div");
+        const pre = document.createElement("span");
+        pre.textContent = prefix;
+        const strong = document.createElement("strong");
+        strong.textContent = String(strongText);
+        row.appendChild(pre);
+        row.appendChild(strong);
+        if (suffix) {
+          const suf = document.createElement("span");
+          suf.textContent = suffix;
+          row.appendChild(suf);
+        }
+        return row;
+      };
+
+      summaryEl.textContent = "";
+      summaryEl.appendChild(
+        makeRow(
+          "Locus: ",
+          (safeMeta.chromosome || "chr6") + ":" + (safeMeta.start || 0) + "-" + (safeMeta.end || 0) + " (" + (safeMeta.strand || "+") + ")"
+        )
+      );
+      summaryEl.appendChild(
+        makeRow(
+          "3D Nodes: ",
+          structuralNodes.length,
+          " (24 Backbone, " + safeEqtlCount + " cis-eQTLs, " + safeOrganCount + " Organ Anchors)"
+        )
+      );
+      summaryEl.appendChild(makeRow("Structural Bonds: ", structuralBonds.length));
+    }
+
+    function buildStructuralGeometry() {
+      structuralNodes = [];
+      structuralBonds = [];
+      lastHoveredStructuralNode = null;
+      const meta = gtexData.metadata || {};
+      const eqtls = gtexData.eqtls || [];
+      const organs = gtexData.organ_systems || [];
+
+      const tssIndex = appendBackboneGeometry(meta);
+      appendEqtlGeometry(eqtls, tssIndex);
+      appendOrganAnchorGeometry(organs, tssIndex);
+      updateStructuralSummaryDom(meta, eqtls.length, organs.length);
     }
 
     let structuralGlCanvas = null;
@@ -2286,6 +2371,80 @@ __JSON_ISLAND__
       }
     }
 
+    const WEBGL_VERTEX_STRIDE = 7;
+
+    function writeNdcVertex(buf, offset, sx, sy, z, rgbNorm, size, w, h) {
+      buf[offset] = (sx / w) * 2.0 - 1.0;
+      buf[offset + 1] = 1.0 - (sy / h) * 2.0;
+      buf[offset + 2] = Math.max(-0.99, Math.min(0.99, z / 600.0));
+      buf[offset + 3] = rgbNorm[0];
+      buf[offset + 4] = rgbNorm[1];
+      buf[offset + 5] = rgbNorm[2];
+      buf[offset + 6] = size;
+      return offset + WEBGL_VERTEX_STRIDE;
+    }
+
+    function bindWebGLVertexAttribs(gl, st) {
+      const byteStride = WEBGL_VERTEX_STRIDE * 4;
+      gl.enableVertexAttribArray(st.aPos);
+      gl.vertexAttribPointer(st.aPos, 3, gl.FLOAT, false, byteStride, 0);
+      gl.enableVertexAttribArray(st.aColor);
+      gl.vertexAttribPointer(st.aColor, 3, gl.FLOAT, false, byteStride, 3 * 4);
+      gl.enableVertexAttribArray(st.aSize);
+      gl.vertexAttribPointer(st.aSize, 1, gl.FLOAT, false, byteStride, 6 * 4);
+    }
+
+    function drawWebGLLines(gl, st, w, h) {
+      const maxLineFloats = structuralBonds.length * WEBGL_VERTEX_STRIDE * 2;
+      if (maxLineFloats === 0) return;
+      if (!st.lineBuf || st.lineBuf.length < maxLineFloats) {
+        st.lineBuf = new Float32Array(maxLineFloats);
+      }
+      let offset = 0;
+      for (let i = 0; i < structuralBonds.length; i++) {
+        const b = structuralBonds[i];
+        const pa = structuralProjectedPoints[b.a];
+        const pb = structuralProjectedPoints[b.b];
+        if (!pa || !pb) continue;
+        offset = writeNdcVertex(st.lineBuf, offset, pa.sx, pa.sy, pa.z, b.rgbNorm, 1.0, w, h);
+        offset = writeNdcVertex(st.lineBuf, offset, pb.sx, pb.sy, pb.z, b.rgbNorm, 1.0, w, h);
+      }
+      if (offset === 0) return;
+      gl.bufferData(gl.ARRAY_BUFFER, st.lineBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
+      bindWebGLVertexAttribs(gl, st);
+      gl.uniform1f(st.uPointMode, 0.0);
+      gl.uniform1f(st.uAlpha, isDarkMode ? 0.45 : 0.52);
+      gl.drawArrays(gl.LINES, 0, offset / WEBGL_VERTEX_STRIDE);
+    }
+
+    function drawWebGLPoints(gl, st, w, h) {
+      const pointFloats = structuralProjectedPoints.length * WEBGL_VERTEX_STRIDE;
+      if (pointFloats === 0) return;
+      if (!st.pointBuf || st.pointBuf.length < pointFloats) {
+        st.pointBuf = new Float32Array(pointFloats);
+      }
+      let offset = 0;
+      for (let i = 0; i < structuralProjectedPoints.length; i++) {
+        const item = structuralProjectedPoints[i];
+        offset = writeNdcVertex(
+          st.pointBuf,
+          offset,
+          item.sx,
+          item.sy,
+          item.z,
+          item.node.rgbNorm,
+          Math.max(5.0, item.r * 2.0),
+          w,
+          h
+        );
+      }
+      gl.bufferData(gl.ARRAY_BUFFER, st.pointBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
+      bindWebGLVertexAttribs(gl, st);
+      gl.uniform1f(st.uPointMode, 1.0);
+      gl.uniform1f(st.uAlpha, 1.0);
+      gl.drawArrays(gl.POINTS, 0, offset / WEBGL_VERTEX_STRIDE);
+    }
+
     function renderStructuralWebGL(w, h, tokens) {
       const st = ensureStructuralWebGL(w, h);
       if (!st) return false;
@@ -2302,82 +2461,40 @@ __JSON_ISLAND__
       gl.useProgram(st.prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, st.buf);
 
-      const stride = 7 * 4;
-      const toNdcX = (sx) => (sx / w) * 2.0 - 1.0;
-      const toNdcY = (sy) => 1.0 - (sy / h) * 2.0;
-      const toNdcZ = (z) => Math.max(-0.99, Math.min(0.99, z / 600.0));
-
-      const bindAttribs = () => {
-        gl.enableVertexAttribArray(st.aPos);
-        gl.vertexAttribPointer(st.aPos, 3, gl.FLOAT, false, stride, 0);
-        gl.enableVertexAttribArray(st.aColor);
-        gl.vertexAttribPointer(st.aColor, 3, gl.FLOAT, false, stride, 3 * 4);
-        gl.enableVertexAttribArray(st.aSize);
-        gl.vertexAttribPointer(st.aSize, 1, gl.FLOAT, false, stride, 6 * 4);
-      };
-
-      // Draw structural bonds as WebGL LINES
-      const maxLineFloats = structuralBonds.length * 14;
-      if (maxLineFloats > 0) {
-        if (!st.lineBuf || st.lineBuf.length < maxLineFloats) {
-          st.lineBuf = new Float32Array(maxLineFloats);
-        }
-        let offset = 0;
-        for (let i = 0; i < structuralBonds.length; i++) {
-          const b = structuralBonds[i];
-          const pa = structuralProjectedPoints[b.a];
-          const pb = structuralProjectedPoints[b.b];
-          if (!pa || !pb) continue;
-          const rgbNorm = b.rgbNorm;
-          st.lineBuf[offset++] = toNdcX(pa.sx);
-          st.lineBuf[offset++] = toNdcY(pa.sy);
-          st.lineBuf[offset++] = toNdcZ(pa.z);
-          st.lineBuf[offset++] = rgbNorm[0];
-          st.lineBuf[offset++] = rgbNorm[1];
-          st.lineBuf[offset++] = rgbNorm[2];
-          st.lineBuf[offset++] = 1.0;
-          st.lineBuf[offset++] = toNdcX(pb.sx);
-          st.lineBuf[offset++] = toNdcY(pb.sy);
-          st.lineBuf[offset++] = toNdcZ(pb.z);
-          st.lineBuf[offset++] = rgbNorm[0];
-          st.lineBuf[offset++] = rgbNorm[1];
-          st.lineBuf[offset++] = rgbNorm[2];
-          st.lineBuf[offset++] = 1.0;
-        }
-        if (offset > 0) {
-          gl.bufferData(gl.ARRAY_BUFFER, st.lineBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
-          bindAttribs();
-          gl.uniform1f(st.uPointMode, 0.0);
-          gl.uniform1f(st.uAlpha, isDarkMode ? 0.45 : 0.52);
-          gl.drawArrays(gl.LINES, 0, offset / 7);
-        }
-      }
-
-      // Draw nodes as WebGL circular POINTS
-      const pointFloats = structuralProjectedPoints.length * 7;
-      if (pointFloats > 0) {
-        if (!st.pointBuf || st.pointBuf.length < pointFloats) {
-          st.pointBuf = new Float32Array(pointFloats);
-        }
-        let offset = 0;
-        for (let i = 0; i < structuralProjectedPoints.length; i++) {
-          const item = structuralProjectedPoints[i];
-          const rgbNorm = item.node.rgbNorm;
-          st.pointBuf[offset++] = toNdcX(item.sx);
-          st.pointBuf[offset++] = toNdcY(item.sy);
-          st.pointBuf[offset++] = toNdcZ(item.z);
-          st.pointBuf[offset++] = rgbNorm[0];
-          st.pointBuf[offset++] = rgbNorm[1];
-          st.pointBuf[offset++] = rgbNorm[2];
-          st.pointBuf[offset++] = Math.max(5.0, item.r * 2.0);
-        }
-        gl.bufferData(gl.ARRAY_BUFFER, st.pointBuf.subarray(0, offset), gl.DYNAMIC_DRAW);
-        bindAttribs();
-        gl.uniform1f(st.uPointMode, 1.0);
-        gl.uniform1f(st.uAlpha, 1.0);
-        gl.drawArrays(gl.POINTS, 0, offset / 7);
-      }
+      drawWebGLLines(gl, st, w, h);
+      drawWebGLPoints(gl, st, w, h);
       return true;
+    }
+
+    function onStructuralMouseDown(evt) {
+      structuralDragging = true;
+      structuralLastX = evt.clientX;
+      structuralLastY = evt.clientY;
+    }
+
+    function onStructuralMouseMove(evt) {
+      if (currentTab !== "structural") return;
+      if (!structuralDragging) {
+        handleStructuralHover(evt);
+        return;
+      }
+      const dx = evt.clientX - structuralLastX;
+      const dy = evt.clientY - structuralLastY;
+      structuralLastX = evt.clientX;
+      structuralLastY = evt.clientY;
+      structuralRotY += dx * 0.0085;
+      structuralRotX = Math.max(-1.35, Math.min(1.35, structuralRotX + dy * 0.0085));
+      drawStructural3D();
+    }
+
+    function onStructuralMouseUp() {
+      structuralDragging = false;
+    }
+
+    function onStructuralWheel(evt) {
+      evt.preventDefault();
+      const factor = evt.deltaY < 0 ? 1.12 : 0.89;
+      zoomStructural3D(factor);
     }
 
     function initStructural3D() {
@@ -2390,36 +2507,10 @@ __JSON_ISLAND__
         structuralUseWebGL = structuralWebGLAvailable;
         updateStructuralRendererBadge();
 
-        canvas.addEventListener("mousedown", (evt) => {
-          structuralDragging = true;
-          structuralLastX = evt.clientX;
-          structuralLastY = evt.clientY;
-        });
-
-        window.addEventListener("mousemove", (evt) => {
-          if (currentTab !== "structural") return;
-          if (structuralDragging) {
-            const dx = evt.clientX - structuralLastX;
-            const dy = evt.clientY - structuralLastY;
-            structuralLastX = evt.clientX;
-            structuralLastY = evt.clientY;
-            structuralRotY += dx * 0.0085;
-            structuralRotX = Math.max(-1.35, Math.min(1.35, structuralRotX + dy * 0.0085));
-            drawStructural3D();
-          } else {
-            handleStructuralHover(evt);
-          }
-        });
-
-        window.addEventListener("mouseup", () => {
-          structuralDragging = false;
-        });
-
-        canvas.addEventListener("wheel", (evt) => {
-          evt.preventDefault();
-          const factor = evt.deltaY < 0 ? 1.12 : 0.89;
-          zoomStructural3D(factor);
-        }, { passive: false });
+        canvas.addEventListener("mousedown", onStructuralMouseDown);
+        window.addEventListener("mousemove", onStructuralMouseMove);
+        window.addEventListener("mouseup", onStructuralMouseUp);
+        canvas.addEventListener("wheel", onStructuralWheel, { passive: false });
 
         structuralInitialized = true;
       }
@@ -2535,20 +2626,31 @@ __JSON_ISLAND__
       ctx.fillText("3D LOCUS CONFORMATION | " + modeTag + " | ZOOM: " + structuralZoom.toFixed(2) + "x", 32, h - 30);
     }
 
-    function drawStructuralLabels(ctx, items, tokens, drawCircles) {
+    function tryCompositeWebGLFrame(ctx, w, h, tokens) {
+      if (!structuralUseWebGL || !structuralWebGLAvailable) return false;
+      if (!renderStructuralWebGL(w, h, tokens)) return false;
+      if (!structuralGlCanvas || typeof ctx.drawImage !== "function") return false;
+      ctx.drawImage(structuralGlCanvas, 0, 0, w, h);
+      return true;
+    }
+
+    function drawStructural2DNodes(ctx, items, tokens) {
+      items.forEach(item => {
+        const n = item.node;
+        ctx.beginPath();
+        ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
+        ctx.fillStyle = n.color;
+        ctx.fill();
+        ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
+        ctx.strokeStyle = tokens.textPrimary;
+        ctx.stroke();
+      });
+    }
+
+    function drawStructuralLabels(ctx, items, tokens) {
       const placedLabels = [];
       items.forEach(item => {
         const n = item.node;
-        if (drawCircles) {
-          ctx.beginPath();
-          ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2);
-          ctx.fillStyle = n.color;
-          ctx.fill();
-          ctx.lineWidth = n.kind === "tss" || n.isLead ? 2.0 : 1.0;
-          ctx.strokeStyle = tokens.textPrimary;
-          ctx.stroke();
-        }
-
         if (n.kind !== "tss" && !n.isLead && n.kind !== "organ") return;
         const lx = item.sx + item.r + 5;
         const ly = item.sy + 3;
@@ -2591,16 +2693,7 @@ __JSON_ISLAND__
         };
       });
 
-      let renderedWithWebGL = false;
-      if (structuralUseWebGL && structuralWebGLAvailable) {
-        renderedWithWebGL = renderStructuralWebGL(w, h, tokens);
-        if (renderedWithWebGL && structuralGlCanvas && typeof ctx.drawImage === "function") {
-          ctx.drawImage(structuralGlCanvas, 0, 0, w, h);
-        } else {
-          renderedWithWebGL = false;
-        }
-      }
-
+      const renderedWithWebGL = tryCompositeWebGLFrame(ctx, w, h, tokens);
       if (!renderedWithWebGL) {
         drawStructural2DFallback(ctx, w, h, tokens);
       }
@@ -2612,7 +2705,10 @@ __JSON_ISLAND__
         ? structuralProjectedPoints.filter(p => p.node.kind === "tss" || p.node.isLead || p.node.kind === "organ")
         : [...structuralProjectedPoints];
       toSort.sort((a, b) => b.z - a.z);
-      drawStructuralLabels(ctx, toSort, tokens, !renderedWithWebGL);
+      if (!renderedWithWebGL) {
+        drawStructural2DNodes(ctx, toSort, tokens);
+      }
+      drawStructuralLabels(ctx, toSort, tokens);
     }
 
     function handleStructuralHover(evt) {
@@ -3095,13 +3191,13 @@ __JSON_ISLAND__
           n.median_tpm = t.median_tpm;
           n.log2_tpm = t.log2_tpm;
           n.rank = t.rank;
-          n.radius = Math.max(5.5, Math.min(20, 5.5 + t.log2_tpm * 2.6));
+          n.radius = computeTissueRadius(t.log2_tpm);
           n.color = semanticColorForTissue(t, maxTpm);
         } else if (n.type === "hub" && organById[n.id]) {
           const os = organById[n.id];
           n.median_tpm = os.median_tpm;
           n.tissue_count = os.tissue_count;
-          n.radius = 19 + Math.min(14, os.median_tpm * 0.35);
+          n.radius = computeHubRadius(os.median_tpm);
           n.color = semanticColorForOrganRatio(os.median_tpm / maxOrganTpm);
         }
       });
@@ -3176,7 +3272,7 @@ __JSON_ISLAND__
     window.updateDashboardData = updateDashboardData;
     window.setThemeMode = setThemeMode;
 
-    initTheme(true);
+    initTheme({ skipRender: true });
     switchTab("expression");
     initLiveSSE();
   </script>

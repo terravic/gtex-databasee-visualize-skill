@@ -136,6 +136,26 @@ def _aggregate_organ_systems(
     return organ_systems
 
 
+def _resolve_target_tissues(
+    requested_tissues: list[str] | tuple[str, ...] | None,
+    ontology: dict,
+    raw_by_tissue: dict[str, float],
+) -> list[str]:
+    # Restrict universe to explicitly requested tissues when filtered; avoid fabricating 0.0 for excluded sites
+    if requested_tissues is None:
+        return [*ontology, *(tid for tid in raw_by_tissue if tid not in ontology)]
+    if not isinstance(requested_tissues, (list, tuple)):
+        raise ValueError(
+            f"requested_tissues must be a list of tissue IDs, got {type(requested_tissues).__name__}"
+        )
+    clean_requested: list[str] = []
+    for item in requested_tissues:
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError(f"Invalid tissue ID in requested_tissues: {item!r}")
+        clean_requested.append(item.strip())
+    return list(dict.fromkeys((*clean_requested, *raw_by_tissue)))
+
+
 def process_expression_data(
     input_records: list[dict],
     ontology: dict,
@@ -145,21 +165,7 @@ def process_expression_data(
 ) -> dict:
     """Enrich median expression records with log2 transforms, organ systems, and metrics."""
     raw_by_tissue = _index_raw_expression(input_records)
-
-    # Restrict universe to explicitly requested tissues when filtered; avoid fabricating 0.0 for excluded sites
-    if requested_tissues is not None:
-        if not isinstance(requested_tissues, (list, tuple)):
-            raise ValueError(
-                f"requested_tissues must be a list of tissue IDs, got {type(requested_tissues).__name__}"
-            )
-        clean_requested: list[str] = []
-        for item in requested_tissues:
-            if not isinstance(item, str) or not item.strip():
-                raise ValueError(f"Invalid tissue ID in requested_tissues: {item!r}")
-            clean_requested.append(item.strip())
-        target_tissues = list(dict.fromkeys((*clean_requested, *raw_by_tissue)))
-    else:
-        target_tissues = [*ontology, *(tid for tid in raw_by_tissue if tid not in ontology)]
+    target_tissues = _resolve_target_tissues(requested_tissues, ontology, raw_by_tissue)
 
     enriched_tissues = []
     values_for_tau = []

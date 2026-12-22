@@ -785,6 +785,28 @@ console.log("XSS_AND_CSV_SAFE");
                 kde_cfg.write_text("[General]\nColorScheme=BreezeDark\n", encoding="utf-8")
                 self.assertEqual(generate_dashboard.detect_host_system_theme(), "dark")
 
+    def test_detect_kde_theme_returns_none_on_malformed_ini_or_invalid_utf8(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fake_home = pathlib.Path(tmpdir)
+            kde_cfg = fake_home / ".config" / "kdeglobals"
+            kde_cfg.parent.mkdir(parents=True)
+
+            with (
+                mock.patch.object(sys, "platform", "linux"),
+                mock.patch.dict(os.environ, {"GTK_THEME": ""}, clear=False),
+                mock.patch("subprocess.run", side_effect=FileNotFoundError("no gsettings")),
+                mock.patch.object(pathlib.Path, "home", return_value=fake_home),
+            ):
+                # MissingSectionHeaderError from malformed INI
+                kde_cfg.write_text("ColorScheme=BreezeLight\nnot a section header\n", encoding="utf-8")
+                self.assertIsNone(generate_dashboard._detect_kde_theme())
+                self.assertEqual(generate_dashboard.detect_host_system_theme(), "dark")
+
+                # Invalid UTF-8 bytes
+                kde_cfg.write_bytes(b"\xff\xfe\x00\x80[General]\nColorScheme=BreezeLight\n")
+                self.assertIsNone(generate_dashboard._detect_kde_theme())
+                self.assertEqual(generate_dashboard.detect_host_system_theme(), "dark")
+
     def test_committed_dashboards_stay_hardened_against_xss_sse_and_csv_injection(self):
         """Regression test ensuring tracked HTML dashboards stay synced with XSS/SSE/CSV hardening."""
         node_bin = shutil.which("node")
@@ -1081,6 +1103,389 @@ console.log("P1_P2_UI_CHECKS_PASSED");
             )
             self.assertEqual(res.returncode, 0, f"UI P1/P2 probe failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}")
             self.assertIn("P1_P2_UI_CHECKS_PASSED", res.stdout)
+
+    def test_webgl_structural_rendering_and_dom_hardening_in_node_harness(self):
+        """Verify WebGL structural helpers, safe DOM construction, and null-prototype tab guards."""
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("Node.js not available for interactive DOM execution")
+
+        probe_js = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[2], "utf8");
+const jsonMatch = html.match(/<script id="gtex-dashboard-data" type="application\/json">\s*([\s\S]*?)\s*<\/script>/);
+const scriptMatches = [...html.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)];
+const appJs = scriptMatches[scriptMatches.length - 1][1];
+
+const elements = {};
+const glCalls = {
+  drawArrays: [],
+  vertexAttribPointer: [],
+  bufferData: [],
+  uniform1f: []
+};
+const ctx2dOps = {
+  drawImage: [],
+  fillRect: 0,
+  stroke: 0,
+  arc: 0,
+  fillText: []
+};
+
+function makeMockWebGLContext() {
+  return {
+    VERTEX_SHADER: 0x8b31,
+    FRAGMENT_SHADER: 0x8b30,
+    COMPILE_STATUS: 0x8b81,
+    LINK_STATUS: 0x8b82,
+    ARRAY_BUFFER: 0x8892,
+    DYNAMIC_DRAW: 0x88e8,
+    FLOAT: 0x1406,
+    LINES: 0x0001,
+    POINTS: 0x0000,
+    DEPTH_TEST: 0x0b71,
+    LEQUAL: 0x0203,
+    BLEND: 0x0be2,
+    SRC_ALPHA: 0x0302,
+    ONE_MINUS_SRC_ALPHA: 0x0303,
+    COLOR_BUFFER_BIT: 0x4000,
+    DEPTH_BUFFER_BIT: 0x0100,
+    createShader(type) { return { type }; },
+    shaderSource() {},
+    compileShader() {},
+    getShaderParameter() { return true; },
+    createProgram() { return {}; },
+    attachShader() {},
+    linkProgram() {},
+    getProgramParameter() { return true; },
+    createBuffer() { return {}; },
+    getAttribLocation(prog, name) { return { aPos: 0, aColor: 1, aSize: 2 }[name]; },
+    getUniformLocation(prog, name) { return name; },
+    viewport() {},
+    clearColor() {},
+    enable() {},
+    depthFunc() {},
+    blendFunc() {},
+    clear() {},
+    useProgram() {},
+    bindBuffer() {},
+    bufferData(target, data, usage) {
+      glCalls.bufferData.push({ target, length: data.length, values: Array.from(data), usage });
+    },
+    enableVertexAttribArray() {},
+    vertexAttribPointer(loc, size, type, normalized, stride, offset) {
+      glCalls.vertexAttribPointer.push({ loc, size, type, normalized, stride, offset });
+    },
+    uniform1f(loc, val) {
+      glCalls.uniform1f.push({ loc, val });
+    },
+    drawArrays(mode, first, count) {
+      glCalls.drawArrays.push({ mode, first, count });
+    }
+  };
+}
+
+function makeClassList(initial = []) {
+  const set = new Set(initial);
+  return {
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    contains: (c) => set.has(c)
+  };
+}
+
+function mk(id, tag = "div") {
+  let _text = "";
+  const el = {
+    id,
+    tagName: tag.toUpperCase(),
+    innerHTML: "",
+    value: "",
+    selected: false,
+    className: "",
+    style: {},
+    width: 820,
+    height: 480,
+    attrs: {},
+    children: [],
+    classList: makeClassList(),
+    get textContent() { return _text; },
+    set textContent(val) {
+      _text = String(val);
+      this.children = [];
+    },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return this.attrs[k] || null; },
+    addEventListener() {},
+    appendChild(child) { this.children.push(child); return child; },
+    removeChild() {},
+    click() {},
+    getBoundingClientRect() { return { left: 0, top: 0, width: 820, height: 480 }; },
+    getContext(type) {
+      if (type === "2d") {
+        return {
+          fillStyle: "",
+          strokeStyle: "",
+          lineWidth: 1,
+          font: "",
+          drawImage(src, x, y, w, h) { ctx2dOps.drawImage.push({ src, x, y, w, h }); },
+          fillRect() { ctx2dOps.fillRect += 1; },
+          beginPath() {},
+          moveTo() {},
+          lineTo() {},
+          stroke() { ctx2dOps.stroke += 1; },
+          arc() { ctx2dOps.arc += 1; },
+          fill() {},
+          fillText(txt) { ctx2dOps.fillText.push(txt); }
+        };
+      }
+      if (type === "webgl" || type === "experimental-webgl") {
+        return makeMockWebGLContext();
+      }
+      return null;
+    }
+  };
+  elements[id] = el;
+  return el;
+}
+
+function flattenText(node) {
+  if (!node) return "";
+  if (node.children && node.children.length > 0) {
+    return node.children.map(flattenText).join("");
+  }
+  return node.textContent || "";
+}
+
+const idRe = /id="([^"]+)"/g;
+let m;
+while ((m = idRe.exec(html)) !== null) mk(m[1]);
+mk("body", "body");
+elements["gtex-dashboard-data"].textContent = jsonMatch[1];
+elements["table-dataset-select"].value = "expression";
+elements["physics-organ-filter"].value = "ALL";
+
+global.window = { scrollX: 0, scrollY: 0, location: { protocol: "https:" }, addEventListener() {}, scrollTo() {} };
+global.localStorage = { getItem() { return null; }, setItem() {} };
+global.requestAnimationFrame = () => 1;
+global.cancelAnimationFrame = () => {};
+global.document = {
+  documentElement: { classList: makeClassList(["dark"]), attrs: { "data-theme": "dark" }, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] || null; } },
+  body: elements["body"],
+  getElementById(id) { return elements[id] || null; },
+  createElement(tag) { return mk("c_" + tag + "_" + Math.random(), tag); }
+};
+
+const api = new Function(appJs + `
+  return {
+    switchTab,
+    renderTabView,
+    toggleStructuralProjectionMode,
+    updateStructuralSummaryDom,
+    populateOrganFilterDropdown,
+    updateDashboardData,
+    getState: () => ({
+      currentTab,
+      structuralWebGLAvailable,
+      structuralUseWebGL,
+      structuralNodesCount: structuralNodes.length,
+      structuralBondsCount: structuralBonds.length,
+      TAB_RENDERERS,
+      dirtyTabs
+    })
+  };
+`)();
+
+// 1. Verify WebGL structural rendering path & compositing onto 2D canvas
+api.switchTab("structural");
+let st = api.getState();
+if (!st.structuralWebGLAvailable || !st.structuralUseWebGL) {
+  throw new Error("Expected WebGL structural mode to be available and active");
+}
+if (elements["structural-renderer-badge"].textContent !== "RENDERER: WEBGL_HARDWARE + 3D_PROJECTION") {
+  throw new Error("Unexpected WebGL renderer badge: " + elements["structural-renderer-badge"].textContent);
+}
+// initStructural3D draws once and then starts structuralLoop (which renders an initial auto-rotate frame)
+const expectedFrames = 2;
+if (glCalls.drawArrays.length !== expectedFrames * 2) {
+  throw new Error("Expected " + (expectedFrames * 2) + " WebGL drawArrays calls, got " + glCalls.drawArrays.length);
+}
+for (let f = 0; f < expectedFrames; f++) {
+  const linesCall = glCalls.drawArrays[f * 2];
+  const pointsCall = glCalls.drawArrays[f * 2 + 1];
+  if (linesCall.mode !== 0x0001 || linesCall.count !== st.structuralBondsCount * 2) {
+    throw new Error("Unexpected gl.LINES drawArrays call: " + JSON.stringify(linesCall));
+  }
+  if (pointsCall.mode !== 0x0000 || pointsCall.count !== st.structuralNodesCount) {
+    throw new Error("Unexpected gl.POINTS drawArrays call: " + JSON.stringify(pointsCall));
+  }
+}
+if (glCalls.bufferData.length !== expectedFrames * 2 ||
+    glCalls.bufferData[0].length !== st.structuralBondsCount * 2 * 7 ||
+    glCalls.bufferData[1].length !== st.structuralNodesCount * 7) {
+  throw new Error("Unexpected WebGL bufferData float lengths");
+}
+for (const batch of glCalls.bufferData) {
+  for (let i = 0; i < batch.values.length; i += 7) {
+    const z = batch.values[i + 2];
+    if (!Number.isFinite(batch.values[i]) || !Number.isFinite(batch.values[i + 1]) || z < -0.99 || z > 0.99) {
+      throw new Error("Invalid NDC vertex written by writeNdcVertex");
+    }
+  }
+}
+const attribSlice = glCalls.vertexAttribPointer.slice(0, 3);
+if (attribSlice[0].stride !== 28 || attribSlice[0].offset !== 0 ||
+    attribSlice[1].stride !== 28 || attribSlice[1].offset !== 12 ||
+    attribSlice[2].stride !== 28 || attribSlice[2].offset !== 24) {
+  throw new Error("Unexpected vertexAttribPointer stride/offsets: " + JSON.stringify(attribSlice));
+}
+if (glCalls.uniform1f.length !== expectedFrames * 4) {
+  throw new Error("Expected " + (expectedFrames * 4) + " uniform1f calls, got " + glCalls.uniform1f.length);
+}
+for (let f = 0; f < expectedFrames; f++) {
+  const base = f * 4;
+  const uLineMode = glCalls.uniform1f[base];
+  const uLineAlpha = glCalls.uniform1f[base + 1];
+  const uPtMode = glCalls.uniform1f[base + 2];
+  const uPtAlpha = glCalls.uniform1f[base + 3];
+  if (uLineMode.loc !== "uPointMode" || uLineMode.val !== 0.0 ||
+      uLineAlpha.loc !== "uAlpha" || Math.abs(uLineAlpha.val - 0.45) > 1e-6 ||
+      uPtMode.loc !== "uPointMode" || uPtMode.val !== 1.0 ||
+      uPtAlpha.loc !== "uAlpha" || uPtAlpha.val !== 1.0) {
+    throw new Error("Unexpected WebGL uniform1f sequence: " + JSON.stringify(glCalls.uniform1f.slice(base, base + 4)));
+  }
+}
+if (ctx2dOps.drawImage.length !== expectedFrames || ctx2dOps.drawImage[0].w !== 820 || ctx2dOps.drawImage[0].h !== 480) {
+  throw new Error("Expected tryCompositeWebGLFrame to composite onto 2D canvas via drawImage");
+}
+if (!ctx2dOps.fillText.some(t => t.includes("WEBGL"))) {
+  throw new Error("Expected WebGL HUD indicator in 2D canvas overlay");
+}
+
+// 2. Toggle WebGL off -> clean fallback to 2D software renderer
+const drawsBeforeFallback = glCalls.drawArrays.length;
+const compositesBeforeFallback = ctx2dOps.drawImage.length;
+const fillRectsBeforeFallback = ctx2dOps.fillRect;
+const strokesBeforeFallback = ctx2dOps.stroke;
+const arcsBeforeFallback = ctx2dOps.arc;
+api.toggleStructuralProjectionMode();
+st = api.getState();
+if (st.structuralUseWebGL !== false) {
+  throw new Error("Expected structuralUseWebGL=false after toggle");
+}
+if (elements["structural-renderer-badge"].textContent !== "RENDERER: SOFTWARE_3D_FALLBACK") {
+  throw new Error("Unexpected fallback badge: " + elements["structural-renderer-badge"].textContent);
+}
+if (glCalls.drawArrays.length !== drawsBeforeFallback || ctx2dOps.drawImage.length !== compositesBeforeFallback) {
+  throw new Error("WebGL draw/composite should not execute when toggled off");
+}
+if (ctx2dOps.fillRect <= fillRectsBeforeFallback ||
+    ctx2dOps.stroke < strokesBeforeFallback + st.structuralBondsCount + st.structuralNodesCount ||
+    ctx2dOps.arc < arcsBeforeFallback + st.structuralNodesCount) {
+  throw new Error("2D software fallback did not draw background, bonds, and nodes");
+}
+if (!ctx2dOps.fillText.some(t => t.includes("SOFTWARE_3D"))) {
+  throw new Error("Expected SOFTWARE_3D HUD indicator when WebGL toggled off");
+}
+
+// Toggle WebGL back on -> WebGL compositing resumes
+api.toggleStructuralProjectionMode();
+if (glCalls.drawArrays.length !== drawsBeforeFallback + 2 || ctx2dOps.drawImage.length !== compositesBeforeFallback + 1) {
+  throw new Error("WebGL rendering did not resume after toggling back on");
+}
+
+// 3. Safe DOM construction & input validation in updateStructuralSummaryDom and populateOrganFilterDropdown
+api.updateStructuralSummaryDom(
+  { chromosome: '<img src=x onerror=alert(1)>', start: 10, end: 20, strand: '+' },
+  '<script>alert(1)</script>',
+  NaN
+);
+const summaryEl = elements["structural-locus-summary"];
+if (summaryEl.innerHTML !== "") {
+  throw new Error("updateStructuralSummaryDom must not assign innerHTML");
+}
+if (summaryEl.children.length !== 3) {
+  throw new Error("Expected 3 summary DOM rows, got " + summaryEl.children.length);
+}
+const rowTexts = summaryEl.children.map(flattenText);
+if (!rowTexts[0].includes("<img src=x onerror=alert(1)>:10-20 (+)")) {
+  throw new Error("Unexpected locus summary row text: " + rowTexts[0]);
+}
+if (!rowTexts[1].includes("0 cis-eQTLs, 0 Organ Anchors")) {
+  throw new Error("Non-numeric counts were not coerced to 0: " + rowTexts[1]);
+}
+// Verify non-scalar / Symbol / whitespace count values fail closed to 0 without throwing
+api.updateStructuralSummaryDom(
+  { chromosome: "chr6", start: 1, end: 2, strand: "+" },
+  [5],
+  { valueOf: () => 9 }
+);
+if (!summaryEl.children.map(flattenText)[1].includes("0 cis-eQTLs, 0 Organ Anchors")) {
+  throw new Error("Array/object count values were not rejected to 0");
+}
+api.updateStructuralSummaryDom(
+  { chromosome: "chr6", start: 1, end: 2, strand: "+" },
+  Symbol("bad"),
+  "   "
+);
+if (!summaryEl.children.map(flattenText)[1].includes("0 cis-eQTLs, 0 Organ Anchors")) {
+  throw new Error("Symbol/whitespace count values were not rejected to 0");
+}
+
+api.updateDashboardData({
+  organ_systems: [{ name: '</option><script>alert(2)</script>', median_tpm: 1.0, max_tpm: 1.0, tissue_count: 'bad', tissues: [] }]
+});
+const selectEl = elements["physics-organ-filter"];
+if (selectEl.innerHTML !== "") {
+  throw new Error("populateOrganFilterDropdown must not assign innerHTML");
+}
+if (selectEl.children.length !== 2 || selectEl.children[1].tagName !== "OPTION") {
+  throw new Error("Expected 2 option DOM nodes in physics-organ-filter");
+}
+if (selectEl.children[1].value !== '</option><script>alert(2)</script>' ||
+    selectEl.children[1].textContent !== '</option><script>alert(2)</script> (0)') {
+  throw new Error("Unexpected option node content: " + selectEl.children[1].textContent);
+}
+
+// 4. Null-prototype TAB_RENDERERS / dirtyTabs and key validation in switchTab / renderTabView
+st = api.getState();
+if (Object.getPrototypeOf(st.TAB_RENDERERS) !== null || Object.getPrototypeOf(st.dirtyTabs) !== null) {
+  throw new Error("TAB_RENDERERS and dirtyTabs must be null-prototype objects");
+}
+api.switchTab("organs");
+const expectedTabs = ["expression", "physics", "structural", "organs", "eqtls", "table"];
+const invalidKeys = ["toString", "constructor", "__proto__", "unknown_tab"];
+invalidKeys.forEach(badKey => {
+  api.switchTab(badKey);
+  api.renderTabView(badKey);
+});
+st = api.getState();
+if (st.currentTab !== "organs") {
+  throw new Error("Invalid tabId mutated currentTab: " + st.currentTab);
+}
+const actualKeys = Object.keys(st.dirtyTabs);
+if (actualKeys.length !== expectedTabs.length ||
+    expectedTabs.some(k => !actualKeys.includes(k)) ||
+    invalidKeys.some(k => k in st.dirtyTabs)) {
+  throw new Error("Invalid tabId polluted dirtyTabs: " + JSON.stringify(actualKeys));
+}
+
+console.log("WEBGL_AND_DOM_HARDENING_VERIFIED");
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html_file = pathlib.Path(tmpdir) / "webgl_dash.html"
+            js_file = pathlib.Path(tmpdir) / "webgl_probe.js"
+            html_file.write_text(self.html, encoding="utf-8")
+            js_file.write_text(probe_js, encoding="utf-8")
+            res = subprocess.run(
+                [node_bin, str(js_file), str(html_file)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, f"WebGL/DOM probe failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}")
+            self.assertIn("WEBGL_AND_DOM_HARDENING_VERIFIED", res.stdout)
 
 
 if __name__ == "__main__":
